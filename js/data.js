@@ -25,18 +25,18 @@ export const ICON = {
 
 export const CLASSES = {
   vanguard: {
-    name: 'Vanguard', blurb: 'Plasma greatblade. Wades in and takes things apart.', color: 0xff3a24, css: '#ff5a3c', hp: 1.3, range: 3.1, res: 'Fury',
+    name: 'Vanguard', blurb: 'A roaring ripsaw. Wades in and takes things apart.', color: 0xff3a24, css: '#ff5a3c', hp: 1.3, range: 3.1, res: 'Fury',
     skills: [
-      { id: 'cleave', name: 'Cleave', icon: 'cleave', lv: 1, cd: .5, cost: 0, desc: 'Sweep the blade through everything in front of you. Builds Fury.', m: 1 },
+      { id: 'cleave', name: 'Rip', icon: 'cleave', lv: 1, cd: .5, cost: 0, desc: 'Drag the saw through everything in front of you. Builds Fury.', m: 1 },
       { id: 'shock', name: 'Ground Breaker', icon: 'shock', lv: 1, cd: 6, cost: 25, desc: 'Slam the ground: heavy damage around you and a 1.5s stun.', m: 2.4 },
-      { id: 'cyclone', name: 'Meat Grinder', icon: 'cyclone', lv: 3, cd: 11, cost: 35, desc: 'Spin for 3 seconds, shredding everything you touch while you move.', m: .62 },
+      { id: 'cyclone', name: 'Meat Grinder', icon: 'cyclone', lv: 3, cd: 11, cost: 35, desc: 'Rev flat out for 3 seconds, shredding everything around you as you move.', m: .62 },
       { id: 'leap', name: 'Meteor Leap', icon: 'leap', lv: 6, cd: 13, cost: 30, desc: 'Leap to your target and land like a bomb.', m: 4 },
     ],
   },
   gunner: {
     name: 'Reaper', blurb: 'Pulse rifle, shotgun, grenades. Limbs come off at range.', color: 0xffb030, css: '#ffb84a', hp: 1.05, range: 13, res: 'Charge',
     skills: [
-      { id: 'rifle', name: 'Pulse Rifle', icon: 'rifle', lv: 1, cd: .3, cost: 0, desc: 'Rapid fire at the nearest target. Builds Charge.', m: .66 },
+      { id: 'rifle', name: 'Pulse Rifle', icon: 'rifle', lv: 1, cd: .3, cost: 0, desc: 'Rapid fire where you look. Builds Charge.', m: .66 },
       { id: 'scatter', name: 'Dismember Shot', icon: 'scatter', lv: 1, cd: 5, cost: 25, desc: 'A piercing cone of nine slugs. Devastating up close.', m: .75 },
       { id: 'grenade', name: 'Frag Cluster', icon: 'grenade', lv: 3, cd: 9, cost: 30, desc: 'Lob a grenade that splits into five more blasts.', m: 2 },
       { id: 'sentry', name: 'Butcher Sentry', icon: 'sentry', lv: 6, cd: 18, cost: 35, desc: 'Deploy a turret that shoots for 10 seconds.', m: .55 },
@@ -64,7 +64,7 @@ export const RAR = [
 export const SLOTS = ['weapon', 'helm', 'chest', 'hands', 'boots', 'core'];
 export const SLOTNAME = { weapon: 'Weapon', helm: 'Helm', chest: 'Chest', hands: 'Gauntlets', boots: 'Boots', core: 'Core' };
 const NAMES = {
-  weapon: { vanguard: ['Plasma Edge', 'Bonesaw', 'Greatcleaver', 'Reactor Blade'], gunner: ['Pulse Carbine', 'Slugthrower', 'Rail Repeater', 'Nailgun'], psion: ['Flux Staff', 'Neural Prism', 'Singularity Rod', 'Storm Focus'] },
+  weapon: { vanguard: ['Ripsaw', 'Bonesaw', 'Meatcutter', 'Reactor Saw'], gunner: ['Pulse Carbine', 'Slugthrower', 'Rail Repeater', 'Nailgun'], psion: ['Flux Staff', 'Neural Prism', 'Singularity Rod', 'Storm Focus'] },
   helm: ['Visor', 'War Mask', 'Cranial Shell', 'Halo Rig'], chest: ['Carapace', 'Exoframe', 'Void Harness', 'Ribcage Plate'], hands: ['Servo Grips', 'Claw Gauntlets', 'Flayer Gloves'], boots: ['Mag Boots', 'Grav Striders', 'Bone Greaves'], core: ['Fusion Core', 'Beating Heart', 'Dark Cell', 'Marrow Reactor'],
 };
 const PRE = ['Rusted', 'Scavenged', 'Hardened', 'Howling', 'Bloodsoaked', 'Marrowed', 'Voidforged', 'Screaming', 'Flayed', 'Starved', 'Molten', 'Severing'];

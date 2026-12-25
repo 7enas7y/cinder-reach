@@ -34,6 +34,7 @@ Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 21, bottom: -21, n
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.035; sun.shadow.radius = 2.5;
 export const back = new THREE.DirectionalLight(0xff4040, 0.8);
 export const lamp = new THREE.PointLight(0xffc8a0, 0, 32, 1.35);
+for (const l of [hemi, sun, back, lamp]) l.layers.enable(1);
 scene.add(hemi, sun, sun.target, back, back.target, lamp);
 
 /* reflected light: a small painted sky per zone, filtered for every roughness */
@@ -63,7 +64,11 @@ const mFilm = pass(grade, `uniform sampler2D t,a,b;uniform vec2 px;uniform float
     c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));c+=(h(u*vec2(913.,717.)+fract(time)*17.)-.5)*.028;gl_FragColor=vec4(c,1.);}`);
 const run = (m, dst) => { quad.material = m; renderer.setRenderTarget(dst); renderer.render(qs, qc); };
 export function renderFrame(dt = .016) {
-  renderer.info.reset(); renderer.setRenderTarget(rt); renderer.render(scene, camera); const W = b1.width, H = b1.height, w = b3.width, h = b3.height;
+  renderer.info.reset(); if (view.lite) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = !!(view.tick = !view.tick); } renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true;
+  if (view.hands) { // hands and weapon go on top, so walls never swallow them
+    const bg = scene.background; scene.background = null; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.clearDepth(); camera.layers.set(1); renderer.render(scene, camera); camera.layers.set(0); renderer.autoClear = true; renderer.shadowMap.autoUpdate = true; scene.background = bg;
+  }
+  const W = b1.width, H = b1.height, w = b3.width, h = b3.height;
   mBright.uniforms.t.value = rt.texture; mBright.uniforms.d.value.set(1 / rt.width, 1 / rt.height); run(mBright, b1);
   const blur = (s, d, x, y) => { mBlur.uniforms.t.value = s.texture; mBlur.uniforms.d.value.set(x, y); run(mBlur, d); };
   blur(b1, b2, 1 / W, 0); blur(b2, b1, 0, 1 / H); blur(b1, b3, 1.5 / W, 1.5 / H); blur(b3, b4, 1.4 / w, 0); blur(b4, b3, 0, 1.4 / h); blur(b3, b4, 2.6 / w, 0); blur(b4, b3, 0, 2.6 / h);
@@ -72,7 +77,7 @@ export function renderFrame(dt = .016) {
 export function resize() {
   view.w = innerWidth; view.h = innerHeight; renderer.setPixelRatio(view.pr); renderer.setSize(view.w, view.h, false);
   const W = Math.round(view.w * view.pr), H = Math.round(view.h * view.pr); rt.setSize(W, H); b1.setSize(W >> 2 || 1, H >> 2 || 1); b2.setSize(W >> 2 || 1, H >> 2 || 1); b3.setSize(W >> 4 || 1, H >> 4 || 1); b4.setSize(W >> 4 || 1, H >> 4 || 1);
-  camera.aspect = view.w / view.h; const half = Math.tan(camera.fov * Math.PI / 360); view.dist = clamp(10.2 / (2 * half * camera.aspect), 19, 30); camera.updateProjectionMatrix();
+  camera.aspect = view.w / view.h; const half = Math.tan(camera.fov * Math.PI / 360); if (view.fp) { camera.updateProjectionMatrix(); return; } view.dist = clamp(10.2 / (2 * half * camera.aspect), 19, 30); camera.updateProjectionMatrix();
 }
 
 /* ---------- geometry builder: bevelled boxes, smooth cylinders and eroded rocks merged into one mesh ---------- */
@@ -142,9 +147,9 @@ pg.setAttribute('position', new THREE.BufferAttribute(pPos, 3).setUsage(THREE.Dy
 pg.setAttribute('col', new THREE.BufferAttribute(pCol, 4).setUsage(THREE.DynamicDrawUsage));
 pg.setAttribute('size', new THREE.BufferAttribute(pSize, 1).setUsage(THREE.DynamicDrawUsage));
 const pm = new THREE.ShaderMaterial({
-  uniforms: { uS: { value: 1 } }, transparent: true, depthWrite: false,
+  uniforms: { uS: { value: 1 }, uK: { value: .52 } }, transparent: true, depthWrite: false,
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
-  vertexShader: 'attribute vec4 col;attribute float size;varying vec4 v;varying float z;uniform float uS;void main(){v=col;z=size;vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;float k=col.a>0.&&size<.85?.52:1.;gl_PointSize=max(size*k*uS/-m.z,1.5);}',
+  vertexShader: 'attribute vec4 col;attribute float size;varying vec4 v;varying float z;uniform float uS,uK;void main(){v=col;z=size;vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;float k=col.a>0.&&size<.85?uK:1.;gl_PointSize=min(max(size*k*uS/-m.z,1.5),uS*.55);if(-m.z<.45)gl_PointSize=0.;}',
   // additive sparks, wet droplets with a highlight, or soft drifting mist, by size
   fragmentShader: `varying vec4 v;varying float z;void main(){vec2 q=gl_PointCoord*2.-1.;float d=length(q);if(d>1.)discard;if(v.a<=0.){float a=pow(1.-d,2.2);gl_FragColor=vec4(v.rgb*a*(1.+3.*pow(1.-d,6.)),0.);return;}
     if(z>.85){float a=pow(1.-d,1.5)*.5*v.a;gl_FragColor=vec4(v.rgb*a/max(v.a,.001)*.8,a);return;}
@@ -186,7 +191,7 @@ const DN = 420;
 const dg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const dInfo = new THREE.InstancedBufferAttribute(new Float32Array(DN * 4), 4), dColA = new THREE.InstancedBufferAttribute(new Float32Array(DN * 3), 3);
 dg.setAttribute('info', dInfo); dg.setAttribute('dcol', dColA);
-const cTex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; };
+const cTex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; };
 export const decalMat = new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, roughness: .1, envMapIntensity: 2.6 });
 decalMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { sA: { value: cTex(splatC) }, sN: { value: cTex(splatN) } });
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 info;attribute vec3 dcol;varying vec2 vU;varying float vAl;varying vec3 vC;varying vec2 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvU=uv*.5+info.xy;vAl=info.z;vC=dcol;vR=normalize(instanceMatrix[0].xz+1e-6);');
@@ -236,10 +241,9 @@ export function goreBlast(x, z, y, size, col, dx = 0, dz = 0) {
 }
 
 /* ---------- ground telegraphs and shockwaves ---------- */
-const teleGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const teles = Array.from({ length: 34 }, () => {
-  const m = new THREE.Mesh(teleGeo, new THREE.ShaderMaterial({
-    uniforms: { c: { value: new THREE.Color() }, p: { value: 0 }, k: { value: 0 }, a: { value: 1 } }, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 10, 10).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    uniforms: { c: { value: new THREE.Color() }, p: { value: 0 }, k: { value: 0 }, a: { value: 1 } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -40, blending: THREE.AdditiveBlending,
     vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `uniform vec3 c;uniform float p,k,a;varying vec2 u;void main(){float o;
       if(k<.5){float d=length(u);if(d>1.)discard;o=smoothstep(.9,.98,d)*1.1+(d<p?.17:.05);}
@@ -250,9 +254,11 @@ const teles = Array.from({ length: 34 }, () => {
   }));
   m.visible = false; m.renderOrder = 2; scene.add(m); return { m, t: 0, d: 0 };
 }); let ti = 0;
+// lay the marking over the bumps in the ground
+function drape(t, x, z, a) { const p = t.m.geometry.attributes.position, b = groundY(x, z), c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < p.count; i++) { const u = ((i % 11) / 10 - .5) * t.sx, v = (Math.floor(i / 11) / 10 - .5) * t.sz; p.setY(i, groundY(x + u * c + v * s, z - u * s + v * c) - b); } p.needsUpdate = true; t.m.frustumCulled = false; }
 function tele(kind, x, z, sx, sz, ang, dur, color) {
   const t = teles[ti = (ti + 1) % teles.length]; t.t = 0; t.d = dur; t.k = kind; t.m.visible = true;
-  t.m.position.set(x, groundY(x, z) + .1, z); t.m.rotation.y = ang; t.sx = sx; t.sz = sz; t.m.scale.set(sx, 1, sz);
+  t.m.position.set(x, groundY(x, z) + .1, z); t.m.rotation.y = ang; t.sx = sx; t.sz = sz; t.m.scale.set(sx, 1, sz); drape(t, x, z, ang);
   const u = t.m.material.uniforms; u.c.value.set(color); u.p.value = 0; u.k.value = kind; return t;
 }
 export const teleCircle = (x, z, r, dur, color = 0xff2418) => tele(0, x, z, r * 2, r * 2, 0, dur, color);
@@ -278,7 +284,7 @@ export const sky = { wx: 2, wy: -1, wz: 1, color: new THREE.Color(0xffffff), siz
 
 /* ---------- per-frame effects update ---------- */
 export function fxUpdate(dt, cx, cz) {
-  pm.uniforms.uS.value = view.h * view.pr / (2 * Math.tan(camera.fov * Math.PI / 360));
+  pm.uniforms.uK.value = view.fp ? .2 : .52; pm.uniforms.uS.value = view.h * view.pr / (2 * Math.tan(camera.fov * Math.PI / 360));
   for (let i = 0; i < PN; i++) {
     if (P.life[i] <= 0) { pSize[i] = 0; continue; }
     P.life[i] -= dt; const f = Math.max(0, 1 - P.drag[i] * dt);
@@ -358,7 +364,7 @@ export function setDrone(root) { if (drone) drone.forEach((o, i) => o.frequency.
 function tone(type, f0, f1, dur, vol, delay = 0) { const A = audio.ctx, t = A.currentTime + delay, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur); }
 function noise(type, f0, f1, dur, vol, q = 1, delay = 0) { const A = audio.ctx, t = A.currentTime + delay, s = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(); s.buffer = noiseBuf; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(b); b.connect(g); g.connect(master); s.start(t, rnd(.5)); s.stop(t + dur); }
 const SFX = {
-  swing: () => noise('bandpass', 700, 2600, .14, .28, 1.4), shot: () => { tone('square', 900, 160, .1, .1); noise('highpass', 3000, 900, .06, .14); }, zap: () => { tone('sawtooth', 1500, 240, .15, .1); tone('sine', 420, 900, .1, .08); },
+  swing: () => noise('bandpass', 700, 2600, .14, .28, 1.4), saw: () => { tone('sawtooth', 118, 88, .2, .16); tone('sawtooth', 236, 170, .18, .07); noise('bandpass', 2600, 1500, .18, .2, 2); }, shot: () => { tone('square', 900, 160, .1, .1); noise('highpass', 3000, 900, .06, .14); }, zap: () => { tone('sawtooth', 1500, 240, .15, .1); tone('sine', 420, 900, .1, .08); },
   hit: () => { noise('lowpass', 1500, 200, .1, .5); tone('sine', 170, 60, .1, .3); }, squelch: () => { noise('bandpass', 900, 180, .22, .8, 5); noise('lowpass', 500, 90, .28, .5, 2, .03); }, rip: () => { noise('bandpass', 2400, 260, .3, .8, 3); tone('sawtooth', 130, 38, .24, .24); noise('bandpass', 700, 200, .3, .7, 7, .1); },
   boom: () => { noise('lowpass', 1500, 50, .6, 1); tone('sine', 120, 28, .5, .7); }, slam: () => { tone('sine', 100, 26, .4, .9); noise('lowpass', 700, 70, .3, .6); }, dash: () => noise('bandpass', 400, 1900, .2, .3, 1), hurt: () => { tone('sawtooth', 210, 80, .16, .2); noise('lowpass', 900, 200, .12, .4); },
   loot: () => { tone('triangle', 660, 660, .1, .16); tone('triangle', 990, 990, .18, .16, .08); }, legend: () => [220, 330, 440, 660, 880].forEach((f, i) => tone('triangle', f, f, .6, .2, i * .08)), level: () => [330, 440, 554, 660, 880].forEach((f, i) => { tone('sawtooth', f, f, .35, .07, i * .09); tone('sine', f, f, .5, .16, i * .09); }),

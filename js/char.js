@@ -5,7 +5,7 @@ const BASE = new URL('../m/', import.meta.url).href, texC = {}, modC = {};
 export const load = { done: 0, total: 0, cb() { } };
 const track = p => { load.total++; return p.finally(() => { load.done++; load.cb(); }); };
 export function tex(name, srgb, repeat = true) {
-  if (texC[name]) return texC[name]; const t = texC[name] = new THREE.Texture(); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+  if (texC[name]) return texC[name]; const t = texC[name] = new THREE.Texture(); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
   track(new Promise(r => { const i = new Image(); i.onload = () => { t.image = i; t.needsUpdate = true; r(); }; i.onerror = () => { t.image = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }); t.needsUpdate = true; r(); }; i.src = BASE + name + '.jpg'; })); return t;
 }
 const GLOW = new Set(['dretch', 'mantis', 'level2_body', 'level3', 'level4h', 'overmind', 'hive', 'acid_tube', 'spiker', 'trapper', 'booster', 'bbody', 'helmet']);

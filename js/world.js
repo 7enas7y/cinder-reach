@@ -1,5 +1,6 @@
 // The open world (streamed chunks), Haven, points of interest and generated vaults.
 import { THREE, scene, Geo, propMat, rng, clamp, lerp, TAU, setGround, sun, hemi, back, lamp, sky, setDrone, setEnv, grade, decal, irnd, rnd } from './engine.js';
+import { fpAtmosphere } from './fps.js';
 import { tex, got, staticMat, bloodyMat, fleshNoise } from './char.js';
 import { S, ZONES } from './data.js';
 
@@ -74,9 +75,9 @@ function prop(zone, g, R, x, y, z) {
   g.t = 0; const r = R(), ry = R() * TAU, s = .8 + R() * .9, T = { r: [(R() - .5) * .5, ry, (R() - .5) * .5] };
   if (r < .07) { corpse(g, R, x, y, z); return -1; }
   if (r < .1) { pike(g, R, x, y, z); return .3; }
-  const rock = (k, c, c2) => { g.ico(1.5 * s * k, 1.25 * s * k, 1.3 * s * k, x, y + .25 * s, z, c, T); g.ico(.75 * s * k, .6 * s * k, .7 * s * k, x + 1.35 * s * k, y + .1, z + .5, c2 || c, { r: [R(), R() * 6, R()] }); g.ico(.42 * s, .34 * s, .4 * s, x - 1.2 * s * k, y + .05, z + .9 * s, c, { r: [R(), R() * 6, R()] }); return 1.45 * s * k; };
+  const rock = (k, c, c2) => { g.ico(1.5 * s * k, 1.25 * s * k, 1.3 * s * k, x, y + .25 * s, z, c, T); g.ico(.75 * s * k, .6 * s * k, .7 * s * k, x + 1.35 * s * k, y + .1, z + .5, c2 || c, { r: [R(), R() * 6, R()] }); g.ico(.42 * s, .34 * s, .4 * s, x - 1.2 * s * k, y + .05, z + .9 * s, c, { r: [R(), R() * 6, R()] }); return 1.95 * s * k; };
   const nest = (n, k, q) => { g.place(n, x, y - .05, z, ry, k * (.8 + R() * .5), R() < .4 ? .3 : 0); return q; };
-  const wreck = () => { g.t = 1; const c = 0x6b5a4c; g.cyl(.95 * s, 3.4 * s, x, y + .55 * s, z, 0x4d4743, { r: [1.57, 0, ry], seg: 16 }); g.cyl(1.02 * s, .22, x + Math.sin(-ry) * .9 * s, y + .55 * s, z + Math.cos(ry) * .9 * s, 0x8a4a26, { r: [1.57, 0, ry], seg: 16 }); for (let i = 0; i < 6; i++) g.box(.1, 1.1 + R() * 1.6, .8 + R() * .7, x + (R() - .5) * 3 * s, y + .4 + R() * .5, z + (R() - .5) * 2.4 * s, i % 2 ? 0x7d4a2a : c, { r: [R() * 1.4 - .7, R() * 6, R() * 1.6 - .8] }); for (let i = 0; i < 5; i++) g.cyl(.06, 1.6 + R() * 1.4, x + (R() - .5) * 2.6, y + .5, z + (R() - .5) * 2.4, 0x3a3532, { r: [R() * 2, R(), R() * 2 - 1], seg: 8 }); return 1.8 * s; };
+  const wreck = () => { g.t = 1; const c = 0x6b5a4c; g.cyl(.95 * s, 3.4 * s, x, y + .55 * s, z, 0x4d4743, { r: [1.57, 0, ry], seg: 16 }); g.cyl(1.02 * s, .22, x + Math.sin(-ry) * .9 * s, y + .55 * s, z + Math.cos(ry) * .9 * s, 0x8a4a26, { r: [1.57, 0, ry], seg: 16 }); for (let i = 0; i < 6; i++) g.box(.1, 1.1 + R() * 1.6, .8 + R() * .7, x + (R() - .5) * 3 * s, y + .4 + R() * .5, z + (R() - .5) * 2.4 * s, i % 2 ? 0x7d4a2a : c, { r: [R() * 1.4 - .7, R() * 6, R() * 1.6 - .8] }); for (let i = 0; i < 5; i++) g.cyl(.06, 1.6 + R() * 1.4, x + (R() - .5) * 2.6, y + .5, z + (R() - .5) * 2.4, 0x3a3532, { r: [R() * 2, R(), R() * 2 - 1], seg: 8 }); return 2.5 * s; };
   const ribs = k => { g.t = 2; for (let i = 0; i < 6; i++) for (const q of [-1, 1]) for (let j = 0; j < 9; j++) { const a = j / 8 * 1.75, rr = (1.7 - Math.abs(i - 2.5) * .22) * k; g.cyl((.13 - j * .008) * k, rr * .27, x + (i - 2.5) * .75 * k, y + Math.sin(a + .1) * rr + .1, z + q * Math.cos(a + .1) * rr, bone, { r: [-q * (a + .1), 0, 0], top: .92, seg: 8 }); } for (let i = 0; i < 13; i++) { const X = x + (i - 6) * .37 * k; g.cyl(.15 * k, .3 * k, X, y + 1.72 * k, z, bone, { r: [0, 0, 1.57], top: .8 }); g.cone(.07 * k, .5 * k, X, y + 1.98 * k, z, bone, { r: [0, 0, .5] }); } return 1.5 * k; };
   if (zone === 0) {
     if (r < .42) return rock(1.05, 0xb08a70, 0x9a7660);
@@ -138,12 +139,13 @@ function makeChunk(cx, cz) {
   const grp = new THREE.Group(); grp.add(ground); placeInst(geo.inst, grp); if (geo.p.length) { const m = new THREE.Mesh(geo.settle(height).build(), propMat); m.castShadow = m.receiveShadow = true; grp.add(m); }
   overworld.add(grp); return { grp, cols, cx, cz };
 }
+let streamT = 0;
 export function stream(x, z, all) {
   if (S.dungeon) return; const cx = Math.floor(x / CS), cz = Math.floor(z / CS); let made = 0; const want = [];
-  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) want.push([cx + i, cz + j]);
+  const R = S.fp ? 2 : 1; if (S.fp && !all && (streamT = (streamT + 1) % 5)) return; for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) want.push([cx + i, cz + j]);
   want.sort((a, b) => Math.hypot((a[0] + .5) * CS - x, (a[1] + .5) * CS - z) - Math.hypot((b[0] + .5) * CS - x, (b[1] + .5) * CS - z));
   for (const [i, j] of want) { const k = i + ',' + j; if (!chunks.has(k)) { if (made && !all) break; chunks.set(k, makeChunk(i, j)); made++; } }
-  for (const [k, c] of chunks) if (Math.abs(c.cx - cx) > 2 || Math.abs(c.cz - cz) > 2) { overworld.remove(c.grp); c.grp.children.forEach(m => m.isInstancedMesh ? m.dispose() : m.geometry.dispose()); chunks.delete(k); }
+  for (const [k, c] of chunks) if (Math.abs(c.cx - cx) > R + 1 || Math.abs(c.cz - cz) > R + 1) { overworld.remove(c.grp); c.grp.children.forEach(m => m.isInstancedMesh ? m.dispose() : m.geometry.dispose()); chunks.delete(k); }
 }
 
 /* ---------- Haven ---------- */
@@ -178,13 +180,13 @@ export const POI_GEO = {
   shrine: on => G('shrine' + on, g => { g.cyl(1.300, .4, 0, .2, 0, 0x332a2a, { seg: 6 }); for (let i = 0; i < 5; i++) g.box(.2, 1.7, .2, Math.cos(i * 1.257) * .95, 1.2, Math.sin(i * 1.257) * .95, bone, { r: [Math.sin(i * 1.257) * -.4, 0, Math.cos(i * 1.257) * .4] }); return g.ico(.42, .52, .42, 0, 1.6, 0, on ? 0xd01020 : 0x3a2222, { glow: on ? 1.8 : 0 }); }, 2),
   camp: () => G('camp', g => { g.cyl(.16, 5.4, 0, 2.7, 0, 0x4a4038, { seg: 10 }).box(1.7, 2.2, .06, .9, 4, 0, 0x5a0e10, { t: 2, r: [0, .2, .05] }).cone(.2, .8, 0, 5.7, 0, 0x8a8078); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; g.cone(.12, 1.7, Math.cos(a) * 3.4, .7, Math.sin(a) * 3.4, bone, { t: 2, r: [Math.sin(a) * .5, 0, -Math.cos(a) * .5] }); } return g; }),
   totem: () => G('totem', g => { for (let i = 0; i < 4; i++) g.ico(1.2 - i * .22, .7, 1.2 - i * .22, 0, .5 + i * 1, 0, i % 2 ? meat : 0x8a1a20, { r: [0, i, 0], glow: .15 }); return g.oct(.5, .9, .5, 0, 4.7, 0, 0xff1830, { glow: 3 }); }, 2),
-  portal: () => G('portal', g => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.box(.5, .8, .5, Math.cos(a) * 1.6, 2 + Math.sin(a) * 1.9, 0, 0x2f2725, { r: [0, 0, a] }); } return g.cyl(1.5, .1, 0, 2, 0, 0x3060ff, { seg: 12, r: [1.57, 0, 0], glow: 1.5 }); }),
+  portal: () => G('portal', g => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.box(.5, .8, .5, Math.cos(a) * 1.6, 2 + Math.sin(a) * 1.9, 0, 0x2f2725, { r: [0, 0, a] }); } return g.cyl(1.5, .1, 0, 2, 0, 0x3060ff, { seg: 24, r: [1.57, 0, 0], glow: .55 }); }),
   turret: () => G('turret', g => { for (let i = 0; i < 3; i++) g.box(.12, 1, .12, Math.cos(i * 2.09) * .4, .45, Math.sin(i * 2.09) * .4, 0x2b2826, { r: [Math.sin(i * 2.09) * -.5, 0, Math.cos(i * 2.09) * .5] }); return g.box(.6, .5, .8, 0, 1.15, 0, 0x7d6a4a).box(.16, .16, .9, -.16, 1.2, .7, 0x2b2826).box(.16, .16, .9, .16, 1.2, .7, 0x2b2826).box(.2, .16, .1, 0, 1.45, .3, 0xffb030, { glow: 3 }); }),
   bike: () => G('bike', g => g.box(.7, .4, 2.6, 0, .75, 0, 0x5b1a14).box(.5, .3, 1, 0, 1.02, -.3, 0x231e1d).cone(.38, 1.2, 0, .8, 1.7, 0x3a3331, { seg: 5, r: [1.57, 0, 0] }).box(1.4, .1, .1, 0, 1.4, .8, 0x2b2826).cyl(.34, .3, .42, .5, -1, 0x40d0ff, { seg: 8, glow: 2 }).cyl(.34, .3, -.42, .5, -1, 0x40d0ff, { seg: 8, glow: 2 }).cyl(.34, .3, 0, .5, 1, 0x40d0ff, { seg: 8, glow: 2 }).box(.4, .2, .1, 0, .95, 1.6, 0xffe0a0, { glow: 3 })),
 };
 
 /* ---------- vaults (generated dungeons) ---------- */
-export const DX = 3000, CELL = 3, GN = 54;
+const ROOF = 7.6; export const DX = 3000, CELL = 3, GN = 54;
 let dGroup = null;
 // flat surfaces textured by world position, with bloodstains that creep up from the floor
 function archMat(name, sc, metal = 0) { const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: tex(name, true), normalMap: tex(name + '_n'), metalness: metal }); m.normalScale.set(1.2, -1.2); m.onBeforeCompile = sh => {
@@ -205,20 +207,21 @@ export function makeDungeon(zone, seed) {
   const wallCol = [0xb8a69a, 0xd8c8a8, 0x8a6a70, 0xb8cad8, 0x9a7a7a][zone], trim = [0x6e5a50, 0x9a8768, 0x5a3a44, 0x7a8c9a, 0x5a3a3c][zone], floorCol = [0xc8bcb2, 0xcdbf9f, 0x8f8078, 0xc6d8e6, 0xa88a88][zone], acc = Z.rim, inst = (geo, m, list, y) => { const im = new THREE.InstancedMesh(geo, m, Math.max(1, list.length)), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(); im.count = list.length; list.forEach(([i, j], k) => { q.setFromAxisAngle(up, Math.floor(hash(i, j) * 4) * Math.PI / 2); im.setMatrixAt(k, M.compose(new THREE.Vector3(cx(i), y, cz(j)), q, new THREE.Vector3(1, 1, 1))); im.setColorAt(k, c.setScalar(.72 + hash(i * 3, j) * .5)); }); im.receiveShadow = true; im.frustumCulled = false; grp.add(im); return im; };
   const F = new Geo().box(CELL, .4, CELL, 0, -.2, 0, floorCol).build(), wallM = arch(zone, 1), floorM = arch(zone, 0);
   const W = (h, d) => { const g = new Geo(); g.box(CELL, h, CELL, 0, h / 2, 0, wallCol).box(CELL + .22, .34, CELL + .22, 0, h - .1, 0, trim).box(CELL + .16, .4, CELL + .16, 0, .2, 0, trim); if (d) for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, s = Math.sin(a), c = Math.cos(a), P = (r, t) => [c * r - s * t, s * r + c * t], [x1, z1] = P(1.5, 1.25), [x2, z2] = P(1.5, -1.25); g.box(.34, h, .4, x1, h / 2, z1, trim, { r: [0, -a, 0] }).box(.34, h, .4, x2, h / 2, z2, trim, { r: [0, -a, 0] }); const [x3, z3] = P(1.62, .5), [x4, z4] = P(1.62, .72); g.cyl(.09, h, x3, h / 2, z3, trim).cyl(.06, h, x4, h / 2, z4, trim); if (k === 0) { const [x5, z5] = P(1.56, -.35); g.box(.12, .22, 1, x5, 2.6, z5, trim, { r: [0, -a, 0] }).box(.05, .1, .8, x5 + c * .07, 2.6, z5, acc, { r: [0, -a, 0], glow: 3 }); } } return g.build(); };
-  inst(F, floorM, fl, 0); const hw = inst(W(4.4, 1), wallM, hi, 0); hw.castShadow = true; inst(W(.7, 0), wallM, lo, 0);
+  inst(F, floorM, fl, 0); const hw = inst(W(4.4, 1), wallM, hi, 0); hw.castShadow = true; const lw = inst(W(.7, 0), wallM, lo, 0), tall = inst(W(ROOF, 1), wallM, hi.concat(lo), 0), roof = inst(new Geo().box(CELL, .4, CELL, 0, 0, 0, trim).box(CELL, .5, .4, 0, -.35, 0, trim).build(), floorM, fl, ROOF + .1); const swap = S.swapView = () => { hw.visible = lw.visible = !S.fp; tall.visible = roof.visible = S.fp; }; swap();
   const deco = new Geo(); deco.t = 1; const last = rooms[rooms.length - 1];
   rooms.forEach((r, k) => { for (let n = 0; n < (r.w * r.h) / 7; n++) { const x = cx(r.x) + R() * (r.w - 1) * CELL, z = cz(r.y) + R() * (r.h - 1) * CELL; corpse(deco, R, x, 0, z, .9 + R() * .3); decal(x, z, 2 + R() * 3, 0x5a0206, 0, .85); if (R() < .3) for (let q = 0; q < 6; q++) deco.cyl(.035, .4, x + R() * 1.6 - .8, .05, z + R() * 1.6 - .8, bone, { t: 2, r: [1.57, 0, R() * 6] }); }
     for (const [a, b] of [[r.x, r.y], [r.x + r.w - 1, r.y], [r.x, r.y + r.h - 1]]) { const x = cx(a) - (a === r.x ? .9 : -.9), z = cz(b) - (b === r.y ? .9 : -.9); deco.cyl(.36, .8, x, .4, z, 0x2a2322, { seg: 6, top: 1.3 }); deco.cone(.3, .9, x, 1.1, z, acc, { glow: 2.2 }); }
-    if (k && k % 2 === 0 && r !== last) { const x = cx(r.cx), z = cz(r.y) + .2; for (let q = -1; q <= 1; q++) { deco.cyl(.03, 2.2, x + q * 1.6, 4, z, 0x4a4543, { seg: 6 }); deco.place('corpse2', x + q * 1.6, 1.4, z, R() * 6, .95, .8, 1.5); decal(x + q * 1.6, z + .5, 2.6, 0x5a0206); } } });
+    if (k && k % 2 === 0 && r !== last) { const x = cx(r.cx), z = cz(r.y) + .2; for (let q = -1; q <= 1; q++) { deco.cyl(.03, 4.6, x + q * 1.6, 5.2, z, 0x4a4543, { seg: 6 }); deco.place('corpse2', x + q * 1.6, 1.4, z, R() * 6, .95, .8, 1.5); decal(x + q * 1.6, z + .5, 2.6, 0x5a0206); } } });
   for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; deco.cone(.4, 3 + (i % 3), cx(last.cx) + Math.cos(a) * 12, 1.4, cz(last.cy) + Math.sin(a) * 12, bone, { t: 2, r: [Math.sin(a) * .3, 0, -Math.cos(a) * .3] }); }
   decal(cx(last.cx), cz(last.cy), 11, 0x5a0206); decal(cx(last.cx) + 3, cz(last.cy) - 2, 8, 0x6a0206);
   const nests = [['booster'], ['trapper'], ['hive', 'acidtube', 'trapper', 'spiker'], ['spiker'], ['barricade', 'spiker']][zone]; rooms.forEach((r, k) => { if (k) for (let n = 0; n < (zone === 2 ? 3 : 1); n++) if (R() < .7) deco.place(nests[Math.floor(R() * nests.length)], cx(r.x) + (R() < .5 ? .2 : (r.w - 1) * CELL - .2), 0, cz(r.y) + R() * (r.h - 1) * CELL, R() * 6, .8, 0); });
   placeInst(deco.inst, grp); const dm = new THREE.Mesh(deco.settle(() => 0, .7).build(), propMat); dm.castShadow = dm.receiveShadow = true; grp.add(dm); scene.add(grp); overworld.visible = false;
   return { zone, map, rooms: rooms.map(r => ({ ...r, x0: cx(r.x), z0: cz(r.y), wx: cx(r.cx), wz: cz(r.cy), W: (r.w - 1) * CELL, H: (r.h - 1) * CELL })), last: rooms.length - 1, cells: fl };
 }
-export function clearDungeon() { if (dGroup) { scene.remove(dGroup); dGroup.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry?.attributes.glow) o.geometry.dispose(); }); dGroup = null; } overworld.visible = true; }
+export function clearDungeon() { S.swapView = null; if (dGroup) { scene.remove(dGroup); dGroup.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry?.attributes.glow) o.geometry.dispose(); }); dGroup = null; } overworld.visible = true; }
 const solid = (x, z) => { const i = Math.round((x - DX) / CELL), j = Math.round(z / CELL); return i < 0 || j < 0 || i >= GN || j >= GN || !S.dungeon.map[j * GN + i]; };
 export const blocked = (x, z) => S.dungeon ? solid(x, z) : false;
+export const fits = (x, z, q = .46) => !S.dungeon || !solid(x - q, z - q) && !solid(x + q, z - q) && !solid(x - q, z + q) && !solid(x + q, z + q); // room for the player to stand
 export function sight(ax, az, bx, bz) { if (!S.dungeon) return true; const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 1.2); for (let i = 1; i < n; i++) if (solid(lerp(ax, bx, i / n), lerp(az, bz, i / n))) return false; return true; }
 export function move(o, dx, dz, r = o.r || .5) {
   if (S.dungeon) { const q = r * .85, ok = (x, z) => !solid(x - q, z - q) && !solid(x + q, z - q) && !solid(x - q, z + q) && !solid(x + q, z + q); if (ok(o.x + dx, o.z)) o.x += dx; if (ok(o.x, o.z + dz)) o.z += dz; return; }
@@ -234,9 +237,9 @@ const tgt = { fog: new THREE.Color(), sun: new THREE.Color(), hemi: new THREE.Co
 export function atmosphere(dt, zone, inside, snap) {
   const Z = ZONES[zone], k = snap ? 1 : 1 - Math.exp(-dt * 1.4); tgt.fog.set(Z.fog); tgt.sun.set(Z.sun); tgt.hemi.set(Z.hemi); tgt.rim.set(Z.rim); if (inside) tgt.fog.multiplyScalar(.3);
   scene.fog.color.lerp(tgt.fog, k); scene.background.copy(scene.fog.color); sun.color.lerp(tgt.sun, k); hemi.color.lerp(tgt.hemi, k); hemi.groundColor.set(0x3a2424); back.color.lerp(tgt.rim, k);
-  sun.intensity = lerp(sun.intensity, inside ? .9 : Z.sunI, k); hemi.intensity = lerp(hemi.intensity, inside ? .1 : .22, k); back.intensity = lerp(back.intensity, inside ? .5 : .55, k); lamp.intensity = lerp(lamp.intensity, inside ? 90 : 5, k);
-  setEnv(zone + (inside ? 'i' : ''), Z.sky, Z.sun, Z.gnd, inside ? .3 : 1); scene.environmentIntensity = lerp(scene.environmentIntensity, inside ? 1.25 : Z.env * 1.15, k); wetness.value = lerp(wetness.value, Z.wet, k); grade.tint.value.lerp(tgt.t.set(Z.grade), k); grade.exp.value = lerp(grade.exp.value, inside ? 1.15 : Z.exp, k);
-  sky.wx = inside ? .3 : Z.wx; sky.wy = inside ? .3 : Z.wy; sky.color.lerp(tgt.w.set(Z.wcol), k); sky.size = zone === 3 && !inside ? .1 : .055;
+  sun.intensity = lerp(sun.intensity, inside ? .9 : Z.sunI, k); hemi.intensity = lerp(hemi.intensity, inside ? (S.fp ? .3 : .1) : S.fp ? 1.15 : .22, k); back.intensity = lerp(back.intensity, inside ? .5 : .55, k); lamp.intensity = lerp(lamp.intensity, inside ? 90 : 5, k);
+  setEnv(zone + (inside ? 'i' : ''), Z.sky, Z.sun, Z.gnd, inside ? .3 : 1); scene.environmentIntensity = lerp(scene.environmentIntensity, inside ? 1.25 : Z.env * 1.15, k); wetness.value = lerp(wetness.value, Z.wet, k); grade.tint.value.lerp(tgt.t.set(Z.grade), k); grade.exp.value = lerp(grade.exp.value, (inside ? 1.15 : Z.exp) * (S.fp ? 1.22 : 1), k);
+  sky.wx = inside ? .3 : Z.wx; sky.wy = inside ? .3 : Z.wy; sky.color.lerp(tgt.w.set(Z.wcol), k); sky.size = (zone === 3 && !inside ? .1 : .055) * (S.fp ? .6 : 1); fpAtmosphere(dt, zone, inside, snap);
 }
 export function newZone(z) { setDrone(ZONES[z].root); }
 
