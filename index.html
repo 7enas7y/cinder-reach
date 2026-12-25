@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cinder Reach</title>
+<meta name="claude:search" content="Cinder Reach is a gory sci-fi action RPG for phones, in the style of isometric hack-and-slash loot games. Pick one of three classes, roam an open world of five zones, clear generated vaults, execute bosses, and collect and upgrade gear. Realistic 3D graphics with sculpted aliens, wet reflective blood, film-style lighting and heavy dismemberment, touch joystick and skill buttons, plus keyboard controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#120709">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Grenze+Gotisch:wght@600;800&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Cinder Reach">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="ov"></canvas>
+
+<div id="hud" hidden>
+  <div id="stick"><i></i></div>
+  <div id="vitals">
+    <b id="lv">1</b>
+    <div class="bar hp"><i></i><span></span></div>
+    <div class="bar res"><i></i></div>
+    <div class="bar xp"><i></i></div>
+    <div id="quest"></div>
+    <div id="buff"></div>
+  </div>
+  <div id="boss" hidden><span></span><div class="bar"><i></i></div></div>
+  <canvas id="mini" width="220" height="220" role="button" aria-label="Open map"></canvas>
+  <nav id="tabs"><button data-open="gear" aria-label="Gear"></button><button data-open="skills" aria-label="Skills"></button><button data-open="menu" aria-label="Menu"></button></nav>
+  <button id="act" hidden></button>
+  <div id="pad">
+    <button class="sk s0" data-sk="0" aria-label="Attack"></button><button class="sk s1" data-sk="1"></button><button class="sk s2" data-sk="2"></button><button class="sk s3" data-sk="3"></button>
+    <button class="sk dodge" id="dodge" aria-label="Dodge"></button><button class="sk pot" id="pot" aria-label="Med-gel"></button><button class="sk bike" id="bike" aria-label="Hover bike"></button>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="banner"><b></b><span></span></div>
+</div>
+
+<section id="panel" hidden></section>
+
+<section id="dead" hidden><h2>You came apart</h2><p>Eight percent of your scrap is gone. Your gear is not.</p><button class="big" id="again">Get back up</button></section>
+
+<section id="title">
+  <h1>Cinder Reach</h1>
+  <p id="tag">Loading the wasteland…</p>
+  <div id="classes"></div>
+</section>
+<script type="module" src="js/main.js" onerror="document.getElementById('tag').textContent='The game could not load. Check your connection and reload.'"></script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body>
+</html>

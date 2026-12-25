@@ -1,0 +1,54 @@
+# Cinder Reach
+
+A gory sci-fi action RPG for phones, played in the browser. Pick a class, roam an open world of five zones, clear generated vaults, execute bosses and hoard loot.
+
+**Play:** <https://7enas7y.github.io/cinder-reach/>
+
+On iPhone, open that link in Safari, tap Share, then Add to Home Screen.
+
+## Run it locally
+
+There is no build step. Serve the folder with any static web server and open it:
+
+```sh
+python3 -m http.server 8000
+```
+
+Then visit <http://localhost:8000>. Opening `index.html` straight from disk will not work, because browsers block module scripts on `file://`. Three.js and the fonts load from a CDN.
+
+## Controls
+
+| Action | Touch | Keyboard |
+| --- | --- | --- |
+| Move | Left thumb | WASD or arrows |
+| Attack / execute | Big button | J |
+| Skills | Three round buttons | 1, 2, 3 |
+| Dodge | Arrow button | Space |
+| Med-gel | Flask | Q |
+| Use / talk | Pale button when near something | E |
+| Hover bike | Bike button | F |
+| Gear, map | Top right | I, M |
+
+## Layout
+
+| Path | What it does |
+| --- | --- |
+| `js/main.js` | Startup, saves, input, game loop |
+| `js/engine.js` | Renderer, film effects, particles, blood, geometry builder, sound |
+| `js/char.js` | Asset loading, character materials, skinned animation, cutting models apart |
+| `js/models.js` | Matches game characters to models, weapons and animations |
+| `js/world.js` | Terrain, scenery, Haven, vault generation, zone lighting |
+| `js/actors.js` | Player, skills, enemies, bosses, loot, executions |
+| `js/data.js` | Zones, classes, items, enemies, quests and balance numbers |
+| `js/ui.js` | HUD, map and menus |
+| `m/` | Models (`models-a.json`, `models-b.json`) and textures |
+| `sw.js`, `manifest.webmanifest`, `icon-*.png` | Home-screen install and offline play |
+| `tools/` | Scripts that converted the original art, plus the autoplay test bot |
+
+The scripts in `tools/` are kept for reference. They expect the original art packs in a local folder, and the paths at the top need changing before they will run.
+
+Saves live in the browser that you play in.
+
+## Credits
+
+The art is not original to this project. See [CREDITS.md](CREDITS.md). Anyone sharing this game must keep those credits.
