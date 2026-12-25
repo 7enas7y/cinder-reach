@@ -4,6 +4,7 @@ import { S, ZONES, CLASSES, EN, MIX, ELITE, BOSSES, QUESTS, RAR, after, stats, r
 import { Rig } from './models.js';
 import { POIS, POI_GEO, HAVEN_R, height, zoneAt, move, sight, blocked, fits, makeDungeon, clearDungeon, newZone, atmosphere, stream, DX } from './world.js';
 import { propMat } from './engine.js';
+import { caption } from './horror.js';
 import { look, EYE, muzzleAt } from './fps.js';
 
 export const hooks = { toast() { }, save() { }, panel() { }, banner() { }, hud() { }, dead() { } };
@@ -80,12 +81,12 @@ const EN_XP = e => e.boss ? 40 : EN[e.type].xp * (e.elite ? 4 : 1);
 export function gainXp(n) { const p = S.p; if (p.lv >= 60) return; p.xp += Math.round(n); while (p.lv < 60 && p.xp >= xpNeed(p.lv)) { p.xp -= xpNeed(p.lv); p.lv++; p.pts++; refresh(); A.hp = A.st.H; A.pots = 4; sfx('level'); ring(A.x, A.z, 7, .8, 0xffc060); burst(A.x, A.y + 1, A.z, 50, 0xffb040, 8, .7, 1); const sk = cls().skills.find(s => s.lv === p.lv && p.lv > 1); hooks.banner('Level ' + p.lv, sk ? `${sk.name} unlocked` : '1 talent point to spend'); hooks.save(); } }
 export function questDone() {
   const p = S.p, q = QUESTS[p.quest]; if (!q) return; p.quest++; p.qn = 0; const lv = p.lv; if (q.t !== 'talk') { gainXp(xpNeed(lv) * (q.t === 'vault' ? .7 : .4)); const s = 60 + lv * 30; p.scrap += s; }
-  const n = QUESTS[p.quest]; hooks.toast(n ? 'New objective: ' + n.text : 'The Sovereign is dead. World Tiers unlocked.', '#ffcf7a'); hooks.save();
+  const n = QUESTS[p.quest]; hooks.toast(n ? 'New objective: ' + n.text : 'The Sovereign is dead. World Tiers unlocked.', '#ffcf7a'); if (n?.line) after(QUESTS[p.quest - 1]?.t === 'vault' ? 9 : .6, () => caption(n.line, 'Commander Ila', 10)); if (!n) after(9, () => hooks.story?.(true)); hooks.save();
   if (n?.t === 'beacon' && [n.z, n.z + 4].some(i => p.beacons.includes(i))) questDone(); if (n?.t === 'vault' && p.vaults.includes(n.z)) questDone();
 }
 function bossDown(e) {
   const p = S.p, z = S.dungeon?.zone ?? 0; S.slow = .25; S.slowT = 1.1; S.boss = null; if (!p.vaults.includes(z)) p.vaults.push(z); if (z === 4) { p.maxTier = Math.max(p.maxTier, p.tier + 1); }
-  hooks.banner(BOSSES[z].name + ' is meat', 'Vault cleared'); if (S.dungeon) { const r = S.dungeon.rooms[S.dungeon.last]; S.dungeon.cleared = true; addProp('portal', r.wx, r.wz - 4, { id: 'exit', type: 'exit', name: 'Leave the vault' }); }
+  hooks.banner(BOSSES[z].name + ' is meat', 'Vault cleared'); caption(BOSSES[z].end, BOSSES[z].name, 8); if (S.dungeon) { const r = S.dungeon.rooms[S.dungeon.last]; S.dungeon.cleared = true; addProp('portal', r.wx, r.wz - 4, { id: 'exit', type: 'exit', name: 'Leave the vault' }); }
   const q = QUESTS[p.quest]; if (q?.t === 'vault' && q.z === z) questDone(); hooks.save();
 }
 export function hitPlayer(dmg, src) {
@@ -98,7 +99,7 @@ export function hitPlayer(dmg, src) {
 /* ---------- loot ---------- */
 const beamG = new THREE.CylinderGeometry(.07, .3, 5.5, 8, 1, true).translate(0, 2.75, 0), lootG = new THREE.IcosahedronGeometry(.3, 0), orbG = new THREE.OctahedronGeometry(.2, 0), mats = {};
 const glowM = (c, o = 1) => mats[c + '_' + o] ||= new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(o < 1 ? 1.6 : 3.5), transparent: o < 1, opacity: o, depthWrite: o === 1, blending: o < 1 ? THREE.AdditiveBlending : THREE.NormalBlending });
-export function dropItem(x, z, it) { const a = rnd(TAU), r = rnd(.8, 2.4); let tx = x + Math.cos(a) * r, tz = z + Math.sin(a) * r; if (blocked(tx, tz)) { tx = x; tz = z; } const m = new THREE.Group(), c = RAR[it.rar].hex; m.add(new THREE.Mesh(lootG, glowM(c))); if (it.rar > 0) { const b = new THREE.Mesh(beamG, glowM(c, it.rar > 2 ? .6 : .3)); b.scale.set(it.rar > 2 ? 1.8 : 1, it.rar > 2 ? 1.7 : .8, it.rar > 2 ? 1.8 : 1); m.add(b); } scene.add(m); S.drops.push({ kind: 'item', it, x, z, tx, tz, t: 0, m }); if (it.rar >= 3) after(.35, () => { sfx('legend'); ring(tx, tz, 4, .7, c); }); }
+export function dropItem(x, z, it) { const a = rnd(TAU), r = rnd(.8, 2.4); let tx = x + Math.cos(a) * r, tz = z + Math.sin(a) * r; if (blocked(tx, tz)) { tx = x; tz = z; } const m = new THREE.Group(), c = RAR[it.rar].hex; m.add(new THREE.Mesh(lootG, glowM(c))); if (it.rar > 0) { const b = new THREE.Mesh(beamG, glowM(c, (it.rar > 2 ? .6 : .3) * (S.fp ? .3 : 1))); const w = (it.rar > 2 ? 1.8 : 1) * (S.fp ? .45 : 1); b.scale.set(w, it.rar > 2 ? 1.7 : .8, w); m.add(b); } scene.add(m); S.drops.push({ kind: 'item', it, x, z, tx, tz, t: 0, m }); if (it.rar >= 3) after(.35, () => { sfx('legend'); ring(tx, tz, 4, .7, c); }); }
 export function dropOrb(x, z, kind, n) { const a = rnd(TAU), r = rnd(.4, 1.8), m = new THREE.Mesh(orbG, glowM(kind === 'heart' ? 0xff1a30 : 0xffc860)); m.scale.setScalar((kind === 'heart' ? 1.7 : 1) * (S.fp ? .55 : 1)); scene.add(m); S.drops.push({ kind, n, x, z, tx: x + Math.cos(a) * r, tz: z + Math.sin(a) * r, t: 0, m }); }
 function updateDrops(dt) {
   for (let i = S.drops.length - 1; i >= 0; i--) {
@@ -115,8 +116,6 @@ function target(range) { let best = null, bs = 1e9; if (S.fp) { const mel = rang
 const shoot = (o) => S.shots.push({ y: 1.2, size: .28, color: cls().color, life: 1.2, friendly: true, r: .35, ...o });
 function fan(n, sp, speed, o, a0 = A.face) { if (S.fp) { const M = muzzleAt(A), t = A.tgt, c = Math.cos(look.pitch) * 30, P = t ? [t.x, t.y + t.h * .55, t.z] : [A.x + Math.sin(look.yaw) * c, A.y + EYE + Math.sin(look.pitch) * 30, A.z + Math.cos(look.yaw) * c], b = Math.atan2(P[0] - M.x, P[2] - M.z), D = Math.hypot(P[0] - M.x, P[2] - M.z); for (let i = 0; i < n; i++) { const a = b + (i - (n - 1) / 2) * sp * .8; shoot({ x: M.x, z: M.z, y: M.y, vx: Math.sin(a) * speed, vz: Math.cos(a) * speed, vy: (P[1] - M.y) / Math.max(D, 1) * speed + (n > 2 ? rnd(-1.6, 1.6) : 0), ...o, life: o.life * 1.7 }); } look.kick += n > 5 ? .22 : .05; return; } for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * sp; shoot({ x: A.x + Math.sin(a) * .9, z: A.z + Math.cos(a) * .9, y: A.y + 1.25, vx: Math.sin(a) * speed, vz: Math.cos(a) * speed, ...o }); } }
 export function staggered() { return S.enemies.find(e => e.stag > 0 && !e.dead && d2(e, A) < 5 + e.r); }
-// automatic basic attack: only when an enemy is under the crosshair and in reach, and never on one that is ready to be executed
-export function autoTarget() { if (A.dead || A.cds[0] > 0 || A.lock > 0 || A.leap || A.spin > 0 || S.exec || staggered()) return null; const t = target(cls().range); return t && (S.p.cls !== 'vanguard' || d2(t, A) - t.r < 3.6) ? t : null; }
 export function useSkill(i) {
   if (A.dead || A.lock > 0 || S.exec || A.leap) return false; const sk = cls().skills[i], p = S.p; if (p.lv < sk.lv) { hooks.toast(`Unlocks at level ${sk.lv}`, '#c8b8a8'); return false; } if (A.cds[i] > 0) return false; if (sk.cost > A.res) { if (!A.noRes || S.time - A.noRes > 1.5) { A.noRes = S.time; selfText(2.4, 'Need ' + cls().res, '#b9a8ff'); sfx('no'); } return false; }
   A.bike = false; A.ooc = 0; A.cds[i] = cdOf(i); A.cdm = A.cdm || []; A.cdm[i] = A.cds[i]; A.res = Math.min(100, A.res - sk.cost); if (i && A.st.pow.free && Math.random() < .25) { A.cds[i] = .3; selfText(2.6, 'Loop', '#ffcf3a'); }

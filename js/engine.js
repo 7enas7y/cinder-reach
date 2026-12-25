@@ -49,22 +49,41 @@ export function setEnv(key, sky, sunC, ground, k = 1) {
 }
 
 /* ---------- film pipeline: HDR scene → bloom → grade ---------- */
-const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), mk = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }), b1 = mk(), b2 = mk(), b3 = mk(), b4 = mk();
+const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), mk = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }), b1 = mk(), b2 = mk(), b3 = mk(), b4 = mk(), air = mk();
 const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), null), qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(); quad.frustumCulled = false; qs.add(quad);
 const pass = (u, f) => new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u;' + f });
 const mBright = pass({ t: { value: null }, d: { value: new THREE.Vector2() } }, 'uniform sampler2D t;uniform vec2 d;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec3 s=texture2D(t,u+d*vec2(float(i%2)*2.-1.,float(i/2)*2.-1.)).rgb;s=min(s,vec3(24.));c+=s/(1.+max(s.r,max(s.g,s.b))*.12);}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.9,2.2,l),1.);}');
 const mBlur = pass({ t: { value: null }, d: { value: new THREE.Vector2() } }, 'uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,u).rgb*.227;c+=(texture2D(t,u+d*1.385).rgb+texture2D(t,u-d*1.385).rgb)*.316;c+=(texture2D(t,u+d*3.231).rgb+texture2D(t,u-d*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}');
-export const grade = { t: { value: null }, a: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, time: { value: 0 }, exp: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, hurt: { value: 0 } };
-const mFilm = pass(grade, `uniform sampler2D t,a,b;uniform vec2 px;uniform float time,exp,hurt;uniform vec3 tint;
+export const grade = { t: { value: null }, a: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, time: { value: 0 }, exp: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, hurt: { value: 0 }, dim: { value: 1 } };
+const mFilm = pass(grade, `uniform sampler2D t,a,b;uniform vec2 px;uniform float time,exp,hurt,dim;uniform vec3 tint;
   vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v;vec3 q=v*(v+.0245786)-.000090537,w=v*(.983729*v+.4329510)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(q/w),0.,1.);}
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   void main(){vec2 q=u-.5;float r=dot(q,q);vec2 ca=q*r*(.0022+hurt*.05);vec3 c=vec3(texture2D(t,u+ca).r,texture2D(t,u).g,texture2D(t,u-ca).b);
     vec3 n=(texture2D(t,u+vec2(px.x,0.)).rgb+texture2D(t,u-vec2(px.x,0.)).rgb+texture2D(t,u+vec2(0.,px.y)).rgb+texture2D(t,u-vec2(0.,px.y)).rgb)*.25;c=max(vec3(0.),c+clamp(c-n,-.25,.25)*.55);
-    c+=texture2D(a,u).rgb*.55+texture2D(b,u).rgb*.65;c*=exp*1.55*(1.-r*1.15);c=aces(c);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,.94);c=mix(c,c*c*(3.-2.*c),.32);c*=mix(tint,vec3(1.),.45+.55*l);
+    c+=texture2D(a,u).rgb*.55+texture2D(b,u).rgb*.65;c*=exp*dim*1.55*(1.-r*1.55);c=aces(c);float l=dot(c,vec3(.2126,.7152,.0722));float rd=clamp((c.r-max(c.g,c.b))*4.,0.,1.);c=mix(vec3(l),c,mix(.74,1.06,rd));c=max(c,0.);c+=vec3(-.006,.004,.008)*(1.-l);c=max(c,0.);c=mix(c,c*c*(3.-2.*c),.32);c*=mix(tint,vec3(1.),.45+.55*l);
     c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));c+=(h(u*vec2(913.,717.)+fract(time)*17.)-.5)*.028;gl_FragColor=vec4(c,1.);}`);
+/* Air pass, at half size: contact shading in corners, ground mist that drifts, the torch beam in the dust, and shafts from the sun. */
+export const airU = { d: { value: rt.depthTexture }, tv: { value: new THREE.Vector2() }, nf: { value: new THREE.Vector2(.05, 320) }, px: { value: new THREE.Vector2() }, cam: { value: new THREE.Matrix4() }, cp: { value: new THREE.Vector3() }, time: { value: 0 }, gy: { value: 0 }, mist: { value: 0 }, fogC: { value: new THREE.Color() }, tp: { value: new THREE.Vector3() }, td: { value: new THREE.Vector3() }, tk: { value: 0 }, sun: { value: new THREE.Vector3() }, sunC: { value: new THREE.Color() } };
+const mAir = pass(airU, `uniform sampler2D d;uniform vec2 tv,nf,px;uniform mat4 cam;uniform vec3 cp,fogC,tp,td,sun,sunC;uniform float time,gy,mist,tk;
+  float Z(vec2 q){float z=texture2D(d,q).r;return nf.x*nf.y/(nf.y-z*(nf.y-nf.x));}vec3 P(vec2 q){q=(floor(q/px)+.5)*px;float z=Z(q);return vec3((q*2.-1.)*tv*z,-z);}
+  float h(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.7)))*43758.5);}float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+  void main(){vec2 u0=(floor(u/px+.25)+.5)*px;vec3 p=P(u0);float z=-p.z,jt=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+    vec3 r=P(u0+vec2(px.x,0.)),l=P(u0-vec2(px.x,0.)),t=P(u0+vec2(0.,px.y)),b=P(u0-vec2(0.,px.y));vec3 dx=abs(r.z-p.z)<abs(l.z-p.z)?r-p:p-l,dy=abs(t.z-p.z)<abs(b.z-p.z)?t-p:p-b;vec3 n=normalize(cross(dx,dy));
+    float ao=0.;if(z<42.){float R=.75,s=min(R/(z*tv.y)*.5,.16);for(int i=0;i<9;i++){float k=(float(i)+.5+jt*.6)/9.,a=float(i)*2.4+jt*6.283;vec2 o=vec2(cos(a)*tv.y/tv.x,sin(a))*k*s;vec3 v=P(u0+o)-p;float q=dot(v,v);ao+=max(0.,dot(v,n)-.012*z*.3-.01)/(q+.02)*max(0.,1.-q/(R*R));}ao=clamp(1.-ao*.34,.22,1.);ao=mix(ao,1.,smoothstep(20.,42.,z));}else ao=1.;
+    vec3 ray=(cam*vec4(p/z,0.)).xyz;float far=min(z,38.),st=far/7.,T=1.;vec3 S=vec3(0.);float dl=length(ray);
+    for(int i=0;i<7;i++){float s=(float(i)+jt)*st;vec3 w=cp+ray*s;float hy=max(0.,w.y-gy),den=mist*(exp(-hy*1.15)*.13*smoothstep(.25,.85,ns(vec3(w.x*.22+time*.12,hy*.5-time*.05,w.z*.22+time*.07))*.7+ns(w*.7-time*.1)*.3)+.0035);
+      vec3 e=w-tp;float L=length(e)+.001,c=dot(e/L,td),bm=smoothstep(.8,.97,c)*tk/(1.+L*L*.09);float dt=exp(-den*st*dl);S+=T*(1.-dt)*(fogC+vec3(1.,.86,.68)*bm*1.6);S+=T*vec3(1.,.86,.68)*bm*.0035*st;T*=dt;}
+    if(sun.z>0.){float g=0.;vec2 q=(sun.xy-u)*.9;for(int i=0;i<8;i++){vec2 c=u+q*(float(i)+jt)/8.;g+=(c.x<0.||c.x>1.||c.y<0.||c.y>1.)?0.:step(.99995,texture2D(d,c).r);}vec2 a=(sun.xy-u)*vec2(tv.x/tv.y,1.);S+=sunC*g*.125*exp(-dot(a,a)*3.2)*sun.z*.3;}
+    gl_FragColor=vec4(S,T*ao);}`);
+const mAirOn = pass({ t: { value: null }, d: { value: new THREE.Vector2() } }, 'uniform sampler2D t;uniform vec2 d;void main(){vec4 c=texture2D(t,u+d*vec2(1.,.4))+texture2D(t,u+d*vec2(-.4,1.))+texture2D(t,u-d*vec2(1.,.4))+texture2D(t,u-d*vec2(-.4,1.));gl_FragColor=c*.25;}');
+Object.assign(mAirOn, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
 const run = (m, dst) => { quad.material = m; renderer.setRenderTarget(dst); renderer.render(qs, qc); };
 export function renderFrame(dt = .016) {
   renderer.info.reset(); if (view.lite) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = !!(view.tick = !view.tick); } renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true;
+  if (view.fp && view.air !== false && !(view.lite && view.pr < 1)) {
+    const U = airU, tn = Math.tan(camera.fov * Math.PI / 360); U.tv.value.set(tn * camera.aspect, tn); U.nf.value.set(camera.near, camera.far); U.px.value.set(1 / rt.width, 1 / rt.height); U.cam.value.copy(camera.matrixWorld); U.cp.value.setFromMatrixPosition(camera.matrixWorld); U.time.value += dt;
+    run(mAir, air); mAirOn.uniforms.t.value = air.texture; mAirOn.uniforms.d.value.set(1 / air.width, 1 / air.height); renderer.autoClear = false; run(mAirOn, rt); renderer.autoClear = true;
+  }
   if (view.hands) { // hands and weapon go on top, so walls never swallow them
     const bg = scene.background; scene.background = null; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.clearDepth(); camera.layers.set(1); renderer.render(scene, camera); camera.layers.set(0); renderer.autoClear = true; renderer.shadowMap.autoUpdate = true; scene.background = bg;
   }
@@ -76,7 +95,7 @@ export function renderFrame(dt = .016) {
 }
 export function resize() {
   view.w = innerWidth; view.h = innerHeight; renderer.setPixelRatio(view.pr); renderer.setSize(view.w, view.h, false);
-  const W = Math.round(view.w * view.pr), H = Math.round(view.h * view.pr); rt.setSize(W, H); b1.setSize(W >> 2 || 1, H >> 2 || 1); b2.setSize(W >> 2 || 1, H >> 2 || 1); b3.setSize(W >> 4 || 1, H >> 4 || 1); b4.setSize(W >> 4 || 1, H >> 4 || 1);
+  const W = Math.round(view.w * view.pr), H = Math.round(view.h * view.pr); rt.setSize(W, H); air.setSize(W >> 1 || 1, H >> 1 || 1); b1.setSize(W >> 2 || 1, H >> 2 || 1); b2.setSize(W >> 2 || 1, H >> 2 || 1); b3.setSize(W >> 4 || 1, H >> 4 || 1); b4.setSize(W >> 4 || 1, H >> 4 || 1);
   camera.aspect = view.w / view.h; const half = Math.tan(camera.fov * Math.PI / 360); if (view.fp) { camera.updateProjectionMatrix(); return; } view.dist = clamp(10.2 / (2 * half * camera.aspect), 19, 30); camera.updateProjectionMatrix();
 }
 
@@ -99,7 +118,7 @@ function bevel(w, h, d) { // chamfered box so edges catch light
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _n3 = new THREE.Matrix3(), _n = new THREE.Vector3();
 export class Geo { // t: surface type — 0 rock, 1 metal, 2 organic, 3 crystal
-  constructor() { this.p = []; this.n = []; this.c = []; this.g = []; this.mt = []; this.t = 0; this.inst = []; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.g = []; this.mt = []; this.t = 0; this.inst = []; this.fluid = []; this.glows = []; }
   put(geom, x, y, z, sx, sy, sz, col, o = {}) {
     const r = o.r || [0, 0, 0]; _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(r[0], r[1], r[2])), _s.set(sx, sy, sz)); if (o.m) _m.premultiply(o.m); _n3.getNormalMatrix(_m); _c.set(col); const a = geom.attributes.position, b = geom.attributes.normal, t = o.t ?? this.t;
     for (let i = 0; i < a.count; i++) { _p.fromBufferAttribute(a, i).applyMatrix4(_m); _n.fromBufferAttribute(b, i).applyMatrix3(_n3).normalize(); this.p.push(_p.x, _p.y, _p.z); this.n.push(_n.x, _n.y, _n.z); this.c.push(_c.r, _c.g, _c.b); this.g.push(o.glow || 0); this.mt.push(t); } return this;
@@ -355,15 +374,18 @@ export function audioInit() {
     const A = audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = A.createGain(); master.gain.value = audio.on ? .5 : 0; const cp = A.createDynamicsCompressor(); master.connect(cp); cp.connect(A.destination);
     noiseBuf = A.createBuffer(1, A.sampleRate, A.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    drone = [55, 82.4, 110.6].map((f, i) => { const o = A.createOscillator(), g = A.createGain(), l = A.createBiquadFilter(), v = A.createOscillator(), vg = A.createGain(); o.type = 'sawtooth'; o.frequency.value = f; l.type = 'lowpass'; l.frequency.value = 240; g.gain.value = .045; v.frequency.value = .05 + i * .03; vg.gain.value = 110; v.connect(vg); vg.connect(l.frequency); o.connect(l); l.connect(g); g.connect(master); o.start(); v.start(); return o; });
+    drone = [55, 77.8, 111.6].map((f, i) => { const o = A.createOscillator(), g = A.createGain(), l = A.createBiquadFilter(), v = A.createOscillator(), vg = A.createGain(); o.type = 'sawtooth'; o.frequency.value = f; l.type = 'lowpass'; l.frequency.value = 240; g.gain.value = .045; v.frequency.value = .05 + i * .03; vg.gain.value = 110; v.connect(vg); vg.connect(l.frequency); o.connect(l); l.connect(g); g.connect(master); o.start(); v.start(); return o; });
     A.resume().catch(() => {});
   } catch { audio.ctx = null; }
 }
 export function setSound(on) { audio.on = on; if (master) master.gain.value = on ? .5 : 0; }
-export function setDrone(root) { if (drone) drone.forEach((o, i) => o.frequency.setTargetAtTime(root * [1, 1.5, 2.01][i], audio.ctx.currentTime, 2)); }
+export function setDrone(root) { if (drone) drone.forEach((o, i) => o.frequency.setTargetAtTime(root * [1, 1.414, 2.03][i], audio.ctx.currentTime, 2)); }
 function tone(type, f0, f1, dur, vol, delay = 0) { const A = audio.ctx, t = A.currentTime + delay, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur); }
 function noise(type, f0, f1, dur, vol, q = 1, delay = 0) { const A = audio.ctx, t = A.currentTime + delay, s = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(); s.buffer = noiseBuf; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(b); b.connect(g); g.connect(master); s.start(t, rnd(.5)); s.stop(t + dur); }
 const SFX = {
+  heart: () => { tone('sine', 62, 38, .16, 1.1); tone('sine', 54, 32, .2, .9, .2); }, static: () => { noise('highpass', 2600, 4200, .7, .1); noise('bandpass', 900, 1400, .5, .12, 6, .1); tone('square', 310, 290, .08, .05, .05); }, sting: () => { for (const f of [1244, 1318, 1396, 1864]) tone('sawtooth', f, f * .97, .9, .045); noise('highpass', 5200, 2400, .5, .16); tone('sine', 58, 26, .9, .9); },
+  skitter: () => { for (let i = 0; i < 9; i++) noise('bandpass', 3600 + rnd(1800), 2400, .025, .3, 6, i * .045 + rnd(.02)); }, whisper: () => { for (let i = 0; i < 6; i++) noise('bandpass', 1500 + rnd(2600), 1200 + rnd(1800), .13 + rnd(.14), .11, 4, i * .17 + rnd(.05)); }, scream: () => { const f = rnd(560, 760); tone('sawtooth', f, f * 1.5, .35, .028); tone('sawtooth', f * 1.5, f * .7, 1.3, .03, .33); tone('triangle', f * 1.52, f * .72, 1.3, .035, .33); noise('bandpass', f * 2.4, f * 1.3, 1.5, .05, 5, .1); },
+  groan: () => { tone('sawtooth', 88, 61, 1.6, .1); tone('triangle', 132, 83, 1.5, .14, .1); noise('bandpass', 320, 170, 1.5, .16, 4); }, drill: () => { tone('sawtooth', 340, 1150, .5, .03); tone('sawtooth', 1150, 760, 1, .035, .5); noise('bandpass', 3200, 2100, .9, .08, 9, .55); noise('bandpass', 700, 260, .5, .16, 5, 1); }, power: () => { tone('sawtooth', 190, 22, 1.3, .22); tone('square', 96, 24, 1, .12); noise('lowpass', 900, 60, .9, .4); },
   swing: () => noise('bandpass', 700, 2600, .14, .28, 1.4), saw: () => { tone('sawtooth', 118, 88, .2, .16); tone('sawtooth', 236, 170, .18, .07); noise('bandpass', 2600, 1500, .18, .2, 2); }, shot: () => { tone('square', 900, 160, .1, .1); noise('highpass', 3000, 900, .06, .14); }, zap: () => { tone('sawtooth', 1500, 240, .15, .1); tone('sine', 420, 900, .1, .08); },
   hit: () => { noise('lowpass', 1500, 200, .1, .5); tone('sine', 170, 60, .1, .3); }, squelch: () => { noise('bandpass', 900, 180, .22, .8, 5); noise('lowpass', 500, 90, .28, .5, 2, .03); }, rip: () => { noise('bandpass', 2400, 260, .3, .8, 3); tone('sawtooth', 130, 38, .24, .24); noise('bandpass', 700, 200, .3, .7, 7, .1); },
   boom: () => { noise('lowpass', 1500, 50, .6, 1); tone('sine', 120, 28, .5, .7); }, slam: () => { tone('sine', 100, 26, .4, .9); noise('lowpass', 700, 70, .3, .6); }, dash: () => noise('bandpass', 400, 1900, .2, .3, 1), hurt: () => { tone('sawtooth', 210, 80, .16, .2); noise('lowpass', 900, 200, .12, .4); },

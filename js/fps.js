@@ -1,16 +1,17 @@
 // First-person view: look control, camera feel, the hands-and-weapon model, and the sky.
-import { THREE, scene, camera, view, clamp, lerp, TAU, YAW, angDiff, sun, back, lamp, rnd, resize, noise3 } from './engine.js';
+import { THREE, scene, camera, view, clamp, lerp, TAU, YAW, angDiff, sun, back, lamp, rnd, resize, noise3, airU, grade } from './engine.js';
 import { S, ZONES } from './data.js';
 import { Skin } from './char.js';
 import { blocked } from './world.js';
 
 export const look = { yaw: Math.PI, pitch: -.08, sens: 1, bob: 0, sway: 0, swayY: 0, kick: 0, roll: 0, dead: 0, touch: false };
 export const EYE = 2.08; // characters stand about 2.4 units tall
-export function turn(dx, dy) { if (S.exec || look.dead) return; const k = .0052 * look.sens; if (dx || dy) look.man = .35; look.yaw -= dx * k; look.pitch = clamp(look.pitch - dy * k * .85, -1.25, 1.2); look.sway = clamp(look.sway + dx * .0011, -.09, .09); look.swayY = clamp(look.swayY + dy * .0009, -.06, .06); }
+export function turn(dx, dy) { if (S.exec || look.dead) return; const k = .0052 * look.sens; look.yaw -= dx * k; look.pitch = clamp(look.pitch - dy * k * .85, -1.25, 1.2); look.sway = clamp(look.sway + dx * .0011, -.09, .09); look.swayY = clamp(look.swayY + dy * .0009, -.06, .06); }
 export const camYaw = () => S.fp ? look.yaw + Math.PI : YAW; // the angle that menus, minimap and movement treat as "camera behind"
 
 /* torch for the vaults, carried at the shoulder */
 export const torch = new THREE.SpotLight(0xffe2c0, 0, 50, .66, .8, .85); torch.position.set(.35, -.25, 0); torch.target.position.set(0, -.6, -10); torch.layers.enable(1); camera.add(torch, torch.target); scene.add(camera);
+torch.castShadow = true; torch.shadow.mapSize.set(1024, 1024); torch.shadow.camera.near = .4; torch.shadow.camera.far = 40; torch.shadow.bias = -.0012; torch.shadow.normalBias = .03; torch.shadow.radius = 2; torch.position.set(.6, -.42, .1);
 
 /* hands and weapon, drawn over the scene */
 const VM = { // model, turn so it points ahead, model centre, size, resting place (right, up, ahead), tilt
@@ -39,7 +40,7 @@ export const muzzleAt = (A, o = {}) => { const fx = Math.sin(look.yaw), fz = Mat
 
 /* sky: haze, drifting cloud, two mountain ridges and a shattered moon, tinted per zone */
 const SKY = [
-  { top: 0x3c4a5c, hor: 0xb98a68, sun: 0xffd2a0, mt: 0x4a2f26, near: 14, far: 92 }, { top: 0x4a78a8, hor: 0xd8c096, sun: 0xfff0cc, mt: 0x8a6a4a, near: 22, far: 95 }, { top: 0x16282a, hor: 0x4a6a56, sun: 0xc8f0c0, mt: 0x14201a, near: 6, far: 70 }, { top: 0x6a8aac, hor: 0xc2d4e2, sun: 0xf4faff, mt: 0x6a8094, near: 10, far: 84 }, { top: 0x140608, hor: 0x7a2014, sun: 0xff7a40, mt: 0x12080a, near: 10, far: 88 },
+  { top: 0x161a24, hor: 0x6a4232, sun: 0xffa870, mt: 0x20130f, near: 8, far: 80 }, { top: 0x142636, hor: 0x6c6250, sun: 0xffe2b0, mt: 0x30261e, near: 12, far: 86 }, { top: 0x081210, hor: 0x284434, sun: 0xa8e0a0, mt: 0x0a120e, near: 4, far: 62 }, { top: 0x223242, hor: 0x6c8294, sun: 0xd8ecff, mt: 0x2c3a46, near: 7, far: 74 }, { top: 0x0c0305, hor: 0x451410, sun: 0xd05a38, mt: 0x0a0405, near: 8, far: 80 },
 ];
 const U = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, mt: { value: new THREE.Color() }, sd: { value: new THREE.Vector3(-.68, .46, .3).normalize() }, t: { value: 0 } };
 const dome = new THREE.Mesh(new THREE.SphereGeometry(280, 32, 20), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false,
@@ -49,7 +50,7 @@ const dome = new THREE.Mesh(new THREE.SphereGeometry(280, 32, 20), new THREE.Sha
     float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
     float ridge(float a,float k,float s){float v=0.,w=.5;vec2 p=vec2(cos(a),sin(a))*k+s;for(int i=0;i<5;i++){v+=w*(1.-abs(n(p)*2.-1.));p=p*2.1+3.;w*=.5;}return v;}
     void main(){vec3 v=normalize(d);float y=v.y;vec3 c=mix(hor*1.15,top,pow(clamp(y*1.25,0.,1.),.55));float s=max(0.,dot(v,sd));
-      vec3 md=normalize(vec3(.62,.42,-.6));float m=dot(v,md);if(m>.986){vec3 q=v-md*m;vec3 r=normalize(cross(md,vec3(0.,1.,0.)));vec2 uv=vec2(dot(q,r),dot(q,cross(r,md)))/.1667;float z=sqrt(max(0.,1.-dot(uv,uv)));float l=max(0.,dot(vec3(uv,z),normalize(vec3(-.75,.35,.45))));float cr=smoothstep(.02,.0,abs(uv.x*.8+uv.y*.5-.15+.12*(n(uv*6.)-.5)));vec3 mc=mix(hor,vec3(.8,.76,.7),.6)*l*(.55+.7*fb(uv*4.+9.))*(1.-.75*cr);c=mix(c,c*.55+mc,smoothstep(1.,.94,length(uv))*.8);}
+      vec3 md=normalize(vec3(.62,.42,-.6));float m=dot(v,md);if(m>.986){vec3 q=v-md*m;vec3 r=normalize(cross(md,vec3(0.,1.,0.)));vec2 uv=vec2(dot(q,r),dot(q,cross(r,md)))/.1667;float z=sqrt(max(0.,1.-dot(uv,uv)));float l=max(0.,dot(vec3(uv,z),normalize(vec3(-.75,.35,.45))));float cr=smoothstep(.02,.0,abs(uv.x*.8+uv.y*.5-.15+.12*(n(uv*6.)-.5)));vec3 mc=mix(hor,vec3(.95,.62,.52),.7)*(l+.12)*(.55+.7*fb(uv*4.+9.));float vn=smoothstep(.06,.0,abs(fb(uv*3.+2.)-.5))*smoothstep(.35,.95,length(uv));mc=mix(mc,vec3(.5,.02,.02),vn*.8);vec2 gz=vec2(sin(t*.23)*.16,sin(t*.17)*.1),iu=uv-gz;float ir=length(iu);float bl=smoothstep(.985,1.,sin(t*.61));mc=mix(mc,vec3(.75,.2,.03)*(.35+.9*n(vec2(atan(iu.y,iu.x)*9.,ir*4.)))*(l*.6+.45),smoothstep(.47,.42,ir));mc*=1.-smoothstep(.02,.0,abs(ir-.45))*.7;mc*=1.-smoothstep(.02,-.02,abs(iu.x)*2.9+iu.y*iu.y*1.2-.17*(1.+.15*sin(t*.9)));mc*=1.-bl*.92;c=mix(c,c*.55+mc,smoothstep(1.,.94,length(uv))*.8);}
       if(y>0.){vec2 p=v.xz/(y+.12);float cl=fb(p*1.1+t*.012);float a=smoothstep(.42,.78,cl)*smoothstep(0.,.16,y);float li=.55+.9*pow(s,3.)+.35*(fb(p*1.1+.18+t*.012)-cl)*4.;c=mix(c,mix(hor,sunC,.35)*li*.85,a*.75);}
       c+=sunC*(pow(s,900.)*14.+pow(s,60.)*.55+pow(s,7.)*.22);
       float a=atan(v.z,v.x);float r1=.015+.17*ridge(a,1.6,3.)-.05,r2=.0+.12*ridge(a,3.4,11.)-.045;c=mix(c,mix(mt,hor,.72),smoothstep(-.002,.002,r1-y));c=mix(c,mix(mt,hor,.45+.35*smoothstep(.05,-.02,y)),smoothstep(-.002,.002,r2-y));
@@ -58,10 +59,12 @@ dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome);
 const _t = new THREE.Color(), dark = new THREE.Color(0x070405);
 // ease the torch off when a wall is right in front, so it never washes out
 function wallDim() { let d = 1; while (d < 9 && !blocked(camera.position.x + Math.sin(look.yaw) * d, camera.position.z + Math.cos(look.yaw) * d)) d += .5; return clamp(d * d / 60, .05, 1); }
+let torchK; const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 export function fpAtmosphere(dt, zone, inside, snap) {
-  dome.visible = S.fp && !inside; if (!S.fp) { scene.fog.near = 34; scene.fog.far = 80; torch.intensity = 0; return; }
+  if (torchK !== undefined) torch.intensity = torchK; dome.visible = S.fp && !inside; if (!S.fp) { scene.fog.near = 34; scene.fog.far = 80; torch.intensity = 0; return; }
   const K = SKY[zone], k = snap ? 1 : 1 - Math.exp(-dt * 1.2); U.t.value += dt; for (const [u, c] of [['top', K.top], ['hor', K.hor], ['sunC', K.sun], ['mt', K.mt]]) U[u].value.lerp(_t.set(c), k);
-  scene.fog.color.copy(inside ? _t.copy(dark).lerp(new THREE.Color(ZONES[zone].rim), .035) : U.hor.value); scene.background.copy(scene.fog.color); scene.fog.near = lerp(scene.fog.near, inside ? 6 : K.near, k); scene.fog.far = lerp(scene.fog.far, inside ? 52 : K.far, k); torch.intensity = lerp(torch.intensity, inside ? 62 * wallDim() : 0, inside ? .2 : k); lamp.intensity = inside ? 11 : 34;
+  scene.fog.color.copy(inside ? _t.copy(dark).lerp(new THREE.Color(ZONES[zone].rim), .035) : U.hor.value); scene.background.copy(scene.fog.color); scene.fog.near = lerp(scene.fog.near, inside ? 6 : K.near, k); scene.fog.far = lerp(scene.fog.far, inside ? 52 : K.far, k); torch.intensity = lerp(torch.intensity, inside ? 84 * wallDim() : 40, inside ? .2 : k); const f = look.flick ?? 1; torchK = torch.intensity; torch.intensity *= f; torch.shadow.autoUpdate = inside; sun.shadow.autoUpdate = !inside; lamp.intensity = (inside ? 8 : 15) * (.3 + .7 * f) + look.kick * 420; grade.dim.value = .22 + .78 * f;
+  airU.mist.value = inside ? 1 : [.9, .55, 1.7, 1.1, 1.2][zone]; airU.fogC.value.copy(U.hor.value).multiplyScalar(inside ? .1 : .62).multiplyScalar(.3 + .7 * f); airU.sunC.value.copy(U.sunC.value); airU.tk.value = torch.intensity * .0065; airU.gy.value = look.gy || 0;
 }
 
 /* camera feel */
@@ -75,13 +78,15 @@ export function fpCam(dt, A, snap) {
   camera.rotation.order = 'YXZ'; camera.position.set(A.x - Math.cos(look.yaw) * bx, A.y + look.eye - by, A.z + Math.sin(look.yaw) * bx); camera.rotation.set(lerp(look.pitch, .12, fall) + look.kick * .5 + rnd(-s, s), look.yaw + Math.PI + rnd(-s, s), look.roll + fall * 1.15 + (A.hurtT > .7 ? (A.hurtT - .7) * .1 : 0) + rnd(-s, s) * .5);
   const f0 = clamp(2 * Math.atan(Math.tan(.5) / camera.aspect) * 180 / Math.PI, 60, 86), f = f0 * (e ? .82 : A.bike && A.spd > 9 ? 1.12 : A.dodge > 0 ? 1.1 : 1); if (Math.abs(camera.fov - f) > .05 || snap) { camera.fov = snap ? f : lerp(camera.fov, f, Math.min(1, dt * 8)); camera.updateProjectionMatrix(); }
   // shadows and fill light follow the area in front of the player
-  const q = 68 / 2048 * 8, cx = Math.round((A.x + Math.sin(look.yaw) * 17) / q) * q, cz = Math.round((A.z + Math.cos(look.yaw) * 17) / q) * q; sun.target.position.set(cx, 0, cz); sun.position.set(cx - 34, 27, cz + 15); back.target.position.set(cx, 0, cz); back.position.set(cx + 20, 12, cz - 26); { const f = S.dungeon ? 0 : 2.5; lamp.position.set(A.x + Math.sin(look.yaw) * f, A.y + 5.6, A.z + Math.cos(look.yaw) * f); } dome.position.copy(camera.position);
+  const q = 68 / 2048 * 8, cx = Math.round((A.x + Math.sin(look.yaw) * 17) / q) * q, cz = Math.round((A.z + Math.cos(look.yaw) * 17) / q) * q; sun.target.position.set(cx, 0, cz); sun.position.set(cx - 34, 27, cz + 15); back.target.position.set(cx, 0, cz); back.position.set(cx + 20, 12, cz - 26); { const f = S.dungeon ? 0 : 2.5; lamp.position.set(A.x + Math.sin(look.yaw) * f, A.y + 5.6, A.z + Math.cos(look.yaw) * f); } dome.position.copy(camera.position); look.gy = lerp(look.gy ?? A.y, A.y, Math.min(1, dt * 3));
+  camera.updateMatrixWorld(); torch.getWorldPosition(airU.tp.value); torch.target.getWorldPosition(_v); airU.td.value.copy(_v).sub(airU.tp.value).normalize();
+  if (S.dungeon) airU.sun.value.z = 0; else { _w.copy(U.sd.value).multiplyScalar(100).add(camera.position).project(camera); camera.getWorldDirection(_v); airU.sun.value.set(_w.x * .5 + .5, _w.y * .5 + .5, clamp(_v.dot(U.sd.value) * 1.6 - .5, 0, 1)); }
   if (hands) poseHands(dt, A, look.am);
 }
 /* switch between first person and the overhead view */
 export function setView(fp) {
-  S.fp = view.fp = fp; vm.visible = fp; if (!fp) torch.intensity = 0; dome.visible = fp; camera.near = fp ? .05 : 1; camera.far = fp ? 320 : 160; const c = sun.shadow.camera, r = fp ? 34 : 19; Object.assign(c, { left: -r, right: r, top: r, bottom: -r, far: fp ? 120 : 90 }); c.updateProjectionMatrix(); camera.rotation.order = fp ? 'YXZ' : 'XYZ'; if (!fp) { view.hands = false; camera.fov = 40; vm.visible = false; } resize(); look.eye = undefined; view.x = undefined; S.swapView?.();
+  S.fp = view.fp = fp; vm.visible = fp; if (!fp) { torch.intensity = 0; torchK = undefined; grade.dim.value = 1; sun.shadow.autoUpdate = true; } dome.visible = fp; camera.near = fp ? .05 : 1; camera.far = fp ? 320 : 160; const c = sun.shadow.camera, r = fp ? 34 : 19; Object.assign(c, { left: -r, right: r, top: r, bottom: -r, far: fp ? 120 : 90 }); c.updateProjectionMatrix(); camera.rotation.order = fp ? 'YXZ' : 'XYZ'; if (!fp) { view.hands = false; camera.fov = 40; vm.visible = false; } resize(); look.eye = undefined; view.x = undefined; S.swapView?.();
 }
 // gentle pull toward the enemy under the crosshair while firing on a touch screen
-export function assist(dt, t, A) { if (!t || !look.touch || look.man > 0) return; /* the player's own drag always wins */ const d = Math.hypot(t.x - A.x, t.z - A.z), dy = angDiff(look.yaw, Math.atan2(t.x - A.x, t.z - A.z)), dp = Math.atan2(t.y + t.h * .55 - A.y - EYE, d) - look.pitch; look.yaw += dy * Math.min(1, dt * 4.5); look.pitch += dp * Math.min(1, dt * 4); }
+export function assist(dt, t, A) { if (!t || !look.touch) return; const d = Math.hypot(t.x - A.x, t.z - A.z), dy = angDiff(look.yaw, Math.atan2(t.x - A.x, t.z - A.z)), dp = Math.atan2(t.y + t.h * .55 - A.y - EYE, d) - look.pitch; look.yaw += dy * Math.min(1, dt * 4.5); look.pitch += dp * Math.min(1, dt * 4); }
 export { TAU, noise3 };

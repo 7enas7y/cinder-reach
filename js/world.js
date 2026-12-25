@@ -3,6 +3,7 @@ import { THREE, scene, Geo, propMat, rng, clamp, lerp, TAU, setGround, sun, hemi
 import { fpAtmosphere } from './fps.js';
 import { tex, got, staticMat, bloodyMat, fleshNoise } from './char.js';
 import { S, ZONES } from './data.js';
+import { tank, slab, shelf, hangers, site, placeFluid } from './horror.js';
 
 const hash = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + 1337 | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 export function noise(x, y) { const X = Math.floor(x), Y = Math.floor(y), a = x - X, b = y - Y, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return lerp(lerp(hash(X, Y), hash(X + 1, Y), u), lerp(hash(X, Y + 1), hash(X + 1, Y + 1), u), v); }
@@ -135,9 +136,12 @@ function makeChunk(cx, cz) {
     const x = x0 + R() * CS, z = z0 + R() * CS; if (Math.hypot(x, z) < 42 || roadDist(x, z) < 3.6 || POIS.some(p => Math.abs(p.x - x) + Math.abs(p.z - z) < (p.type === 'vault' ? 17 : 10)) || cols.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 3)) continue;
     const r = prop(zoneAt(x, z), geo, R, x, height(x, z), z); if (r > 0) cols.push({ x, z, r });
   }
+  if (R() < .42) for (let q = 0; q < 8; q++) { // a harvest site, off the road
+    const x = x0 + 6 + R() * (CS - 12), z = z0 + 6 + R() * (CS - 12); if (Math.hypot(x, z) < 62 || roadDist(x, z) < 6 || POIS.some(p => Math.hypot(p.x - x, p.z - z) < 15) || cols.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 3.2)) continue; const y = height(x, z); cols.push({ x, z, r: site(geo, R, x, y, z, zoneAt(x, z)) }); break;
+  }
   geo.t = 0; for (let i = 0; i < 46; i++) { const x = x0 + R() * CS, z = z0 + R() * CS; if (Math.hypot(x, z) < 34) continue; const s = .07 + R() * R() * .34, zn = zoneAt(x, z); geo.ico(s, s * .75, s, x, height(x, z) + s * .15, z, [0xa88468, 0xcdb288, 0x76805e, 0x9aa8b4, 0x54484c][zn], { r: [R() * 3, R() * 6, 0] }); }
-  const grp = new THREE.Group(); grp.add(ground); placeInst(geo.inst, grp); if (geo.p.length) { const m = new THREE.Mesh(geo.settle(height).build(), propMat); m.castShadow = m.receiveShadow = true; grp.add(m); }
-  overworld.add(grp); return { grp, cols, cx, cz };
+  const grp = new THREE.Group(); grp.add(ground); placeInst(geo.inst, grp); placeFluid(geo.fluid, grp); if (geo.p.length) { const m = new THREE.Mesh(geo.settle(height).build(), propMat); m.castShadow = m.receiveShadow = true; grp.add(m); }
+  overworld.add(grp); return { grp, cols, cx, cz, glows: geo.glows };
 }
 let streamT = 0;
 export function stream(x, z, all) {
@@ -214,9 +218,16 @@ export function makeDungeon(zone, seed) {
     if (k && k % 2 === 0 && r !== last) { const x = cx(r.cx), z = cz(r.y) + .2; for (let q = -1; q <= 1; q++) { deco.cyl(.03, 4.6, x + q * 1.6, 5.2, z, 0x4a4543, { seg: 6 }); deco.place('corpse2', x + q * 1.6, 1.4, z, R() * 6, .95, .8, 1.5); decal(x + q * 1.6, z + .5, 2.6, 0x5a0206); } } });
   for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; deco.cone(.4, 3 + (i % 3), cx(last.cx) + Math.cos(a) * 12, 1.4, cz(last.cy) + Math.sin(a) * 12, bone, { t: 2, r: [Math.sin(a) * .3, 0, -Math.cos(a) * .3] }); }
   decal(cx(last.cx), cz(last.cy), 11, 0x5a0206); decal(cx(last.cx) + 3, cz(last.cy) - 2, 8, 0x6a0206);
+  // the laboratory: shelves and tanks against solid walls, an operating slab in every other room
+  const dcols = [], spots = r => { const o = []; for (let i = r.x + 1; i < r.x + r.w - 1; i++) { if (!at(i - 1, r.y - 1) && !at(i, r.y - 1) && !at(i + 1, r.y - 1)) o.push([cx(i), cz(r.y), 0]); const j = r.y + r.h - 1; if (!at(i - 1, j + 1) && !at(i, j + 1) && !at(i + 1, j + 1)) o.push([cx(i), cz(j), Math.PI]); } for (let j = r.y + 1; j < r.y + r.h - 1; j++) { if (!at(r.x - 1, j - 1) && !at(r.x - 1, j) && !at(r.x - 1, j + 1)) o.push([cx(r.x), cz(j), Math.PI / 2]); const i = r.x + r.w - 1; if (!at(i + 1, j - 1) && !at(i + 1, j) && !at(i + 1, j + 1)) o.push([cx(i), cz(j), -Math.PI / 2]); } for (let i = o.length - 1; i > 0; i--) { const k = Math.floor(R() * (i + 1)); [o[i], o[k]] = [o[k], o[i]]; } return o; };
+  rooms.forEach((r, k) => {
+    const used = [], want = r === last ? 7 : k ? 3 + (r.w * r.h > 30 ? 2 : 0) : 1;
+    for (const [x, z, ry] of spots(r)) { if (used.length >= want) break; if (used.some(u => Math.hypot(u[0] - x, u[1] - z) < 3.4)) continue; used.push([x, z]); const s = Math.sin(ry), c = Math.cos(ry), t = r === last || R() < .5; if (t) { dcols.push({ x: x - s * .35, z: z - c * .35, r: tank(deco, R, x - s * .35, 0, z - c * .35, zone, ry, 1) - .05 }); } else { shelf(deco, R, x - s * 1.02, 0, z - c * 1.02, ry, zone); for (const q of [-1, 0, 1]) dcols.push({ x: x - s * 1.1 + c * q, z: z - c * 1.1 - s * q, r: .55 }); } }
+    if (k && r !== last && k % 2) { const x = cx(r.x) + (r.w - 1) * CELL / 2, z = cz(r.y) + (r.h - 1) * CELL / 2, ry = R() * TAU; slab(deco, R, x, 0, z, ry); for (const q of [-.8, .8]) dcols.push({ x: x + Math.cos(ry) * q, z: z - Math.sin(ry) * q, r: .75 }); decal(x, z, 5, 0x5a0206); }
+  });
   const nests = [['booster'], ['trapper'], ['hive', 'acidtube', 'trapper', 'spiker'], ['spiker'], ['barricade', 'spiker']][zone]; rooms.forEach((r, k) => { if (k) for (let n = 0; n < (zone === 2 ? 3 : 1); n++) if (R() < .7) deco.place(nests[Math.floor(R() * nests.length)], cx(r.x) + (R() < .5 ? .2 : (r.w - 1) * CELL - .2), 0, cz(r.y) + R() * (r.h - 1) * CELL, R() * 6, .8, 0); });
-  placeInst(deco.inst, grp); const dm = new THREE.Mesh(deco.settle(() => 0, .7).build(), propMat); dm.castShadow = dm.receiveShadow = true; grp.add(dm); scene.add(grp); overworld.visible = false;
-  return { zone, map, rooms: rooms.map(r => ({ ...r, x0: cx(r.x), z0: cz(r.y), wx: cx(r.cx), wz: cz(r.cy), W: (r.w - 1) * CELL, H: (r.h - 1) * CELL })), last: rooms.length - 1, cells: fl };
+  placeInst(deco.inst, grp); placeFluid(deco.fluid, grp); const dm = new THREE.Mesh(deco.settle(() => 0, .7).build(), propMat); dm.castShadow = dm.receiveShadow = true; grp.add(dm); scene.add(grp); overworld.visible = false;
+  return { zone, map, rooms: rooms.map(r => ({ ...r, x0: cx(r.x), z0: cz(r.y), wx: cx(r.cx), wz: cz(r.cy), W: (r.w - 1) * CELL, H: (r.h - 1) * CELL })), last: rooms.length - 1, cells: fl, cols: dcols, glows: deco.glows };
 }
 export function clearDungeon() { S.swapView = null; if (dGroup) { scene.remove(dGroup); dGroup.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry?.attributes.glow) o.geometry.dispose(); }); dGroup = null; } overworld.visible = true; }
 const solid = (x, z) => { const i = Math.round((x - DX) / CELL), j = Math.round(z / CELL); return i < 0 || j < 0 || i >= GN || j >= GN || !S.dungeon.map[j * GN + i]; };
@@ -224,7 +235,7 @@ export const blocked = (x, z) => S.dungeon ? solid(x, z) : false;
 export const fits = (x, z, q = .46) => !S.dungeon || !solid(x - q, z - q) && !solid(x + q, z - q) && !solid(x - q, z + q) && !solid(x + q, z + q); // room for the player to stand
 export function sight(ax, az, bx, bz) { if (!S.dungeon) return true; const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 1.2); for (let i = 1; i < n; i++) if (solid(lerp(ax, bx, i / n), lerp(az, bz, i / n))) return false; return true; }
 export function move(o, dx, dz, r = o.r || .5) {
-  if (S.dungeon) { const q = r * .85, ok = (x, z) => !solid(x - q, z - q) && !solid(x + q, z - q) && !solid(x - q, z + q) && !solid(x + q, z + q); if (ok(o.x + dx, o.z)) o.x += dx; if (ok(o.x, o.z + dz)) o.z += dz; return; }
+  if (S.dungeon) { const q = r * .85, ok = (x, z) => !solid(x - q, z - q) && !solid(x + q, z - q) && !solid(x - q, z + q) && !solid(x + q, z + q); if (ok(o.x + dx, o.z)) o.x += dx; if (ok(o.x, o.z + dz)) o.z += dz; for (const c of S.dungeon.cols) { const X = o.x - c.x, Z = o.z - c.z, d = Math.hypot(X, Z), m = c.r + Math.min(r, .6); if (d < m && d > .001) { const nx = c.x + X / d * m, nz = c.z + Z / d * m; if (ok(nx, o.z)) o.x = nx; if (ok(o.x, nz)) o.z = nz; } } return; }
   o.x += dx; o.z += dz; const cx = Math.floor(o.x / CS), cz = Math.floor(o.z / CS);
   const push = c => { const X = o.x - c.x, Z = o.z - c.z, d = Math.hypot(X, Z), m = c.r + r; if (d < m) { if (d < .001) { o.x += m; return; } o.x = c.x + X / d * m; o.z = c.z + Z / d * m; } };
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) chunks.get((cx + i) + ',' + (cz + j))?.cols.forEach(push);
@@ -237,10 +248,12 @@ const tgt = { fog: new THREE.Color(), sun: new THREE.Color(), hemi: new THREE.Co
 export function atmosphere(dt, zone, inside, snap) {
   const Z = ZONES[zone], k = snap ? 1 : 1 - Math.exp(-dt * 1.4); tgt.fog.set(Z.fog); tgt.sun.set(Z.sun); tgt.hemi.set(Z.hemi); tgt.rim.set(Z.rim); if (inside) tgt.fog.multiplyScalar(.3);
   scene.fog.color.lerp(tgt.fog, k); scene.background.copy(scene.fog.color); sun.color.lerp(tgt.sun, k); hemi.color.lerp(tgt.hemi, k); hemi.groundColor.set(0x3a2424); back.color.lerp(tgt.rim, k);
-  sun.intensity = lerp(sun.intensity, inside ? .9 : Z.sunI, k); hemi.intensity = lerp(hemi.intensity, inside ? (S.fp ? .3 : .1) : S.fp ? 1.15 : .22, k); back.intensity = lerp(back.intensity, inside ? .5 : .55, k); lamp.intensity = lerp(lamp.intensity, inside ? 90 : 5, k);
-  setEnv(zone + (inside ? 'i' : ''), Z.sky, Z.sun, Z.gnd, inside ? .3 : 1); scene.environmentIntensity = lerp(scene.environmentIntensity, inside ? 1.25 : Z.env * 1.15, k); wetness.value = lerp(wetness.value, Z.wet, k); grade.tint.value.lerp(tgt.t.set(Z.grade), k); grade.exp.value = lerp(grade.exp.value, (inside ? 1.15 : Z.exp) * (S.fp ? 1.22 : 1), k);
+  sun.intensity = lerp(sun.intensity, inside ? .5 : Z.sunI * (S.fp ? .5 : 1), k); hemi.intensity = lerp(hemi.intensity, inside ? (S.fp ? .2 : .1) : S.fp ? .6 : .22, k); back.intensity = lerp(back.intensity, inside ? .5 : .55, k); lamp.intensity = lerp(lamp.intensity, inside ? 90 : 5, k);
+  setEnv(zone + (inside ? 'i' : ''), Z.sky, Z.sun, Z.gnd, inside ? .3 : 1); scene.environmentIntensity = lerp(scene.environmentIntensity, inside ? (S.fp ? .85 : 1.25) : Z.env * (S.fp ? .72 : 1.15), k); wetness.value = lerp(wetness.value, Z.wet, k); grade.tint.value.lerp(tgt.t.set(Z.grade), k); grade.exp.value = lerp(grade.exp.value, (inside ? 1.15 : Z.exp) * (S.fp ? 1.22 : 1), k);
   sky.wx = inside ? .3 : Z.wx; sky.wy = inside ? .3 : Z.wy; sky.color.lerp(tgt.w.set(Z.wcol), k); sky.size = (zone === 3 && !inside ? .1 : .055) * (S.fp ? .6 : 1); fpAtmosphere(dt, zone, inside, snap);
 }
+const chunkGlows = () => { const o = []; for (const c of chunks.values()) o.push(...c.glows); return o; }; let cg = [], cgN = -1;
+export const dreadEnv = { glows: () => S.dungeon ? S.dungeon.glows : (chunks.size !== cgN || Math.random() < .1 ? (cgN = chunks.size, cg = chunkGlows()) : cg), free: (x, z) => S.dungeon ? fits(x, z, .7) : Math.hypot(x, z) > 45, sight, height };
 export function newZone(z) { setDrone(ZONES[z].root); }
 
 /* ---------- world map image ---------- */

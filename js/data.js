@@ -43,7 +43,7 @@ export const CLASSES = {
     ],
   },
   psion: {
-    name: 'Psion', blurb: 'Lightning, gravity and falling stars. Pops heads by thinking.', color: 0x9a5cff, css: '#b288ff', hp: 1, range: 12, res: 'Flux',
+    name: 'Psion', blurb: 'Lightning, gravity and falling stars. Powered by stolen cinder.', color: 0x9a5cff, css: '#b288ff', hp: 1, range: 12, res: 'Flux',
     skills: [
       { id: 'arc', name: 'Arc Bolt', icon: 'arc', lv: 1, cd: .46, cost: 0, desc: 'Homing lightning that jumps to two more enemies. Builds Flux.', m: .8 },
       { id: 'well', name: 'Gravity Well', icon: 'well', lv: 1, cd: 10, cost: 30, desc: 'Drags enemies into a crushing singularity for 3 seconds.', m: .5 },
@@ -104,29 +104,46 @@ export function stats(p) {
 
 /* ---------- enemies ---------- */
 export const EN = {
-  scrapjaw: { name: 'Scrapjaw', hp: .75, dmg: .7, spd: 6.4, r: .6, ai: 'melee', reach: 1.3, cd: 1, xp: .7, blood: 0x7a0508 }, husk: { name: 'Flayed Husk', hp: 1.25, dmg: 1, spd: 4, r: .6, ai: 'melee', reach: 1.7, cd: 1.35, xp: 1, blood: 0x7a0508 },
+  scrapjaw: { name: 'Vein Tick', hp: .75, dmg: .7, spd: 6.4, r: .6, ai: 'melee', reach: 1.3, cd: 1, xp: .7, blood: 0x7a0508 }, husk: { name: 'Flayed Subject', hp: 1.25, dmg: 1, spd: 4, r: .6, ai: 'melee', reach: 1.7, cd: 1.35, xp: 1, blood: 0x7a0508 },
   ripper: { name: 'Gutripper', hp: 1.05, dmg: 1.1, spd: 5.6, r: .8, ai: 'charge', reach: 6, cd: 2.6, xp: 1.2, blood: 0x7a0508 },
   gunhusk: { name: 'Grafted Gunner', hp: .95, dmg: .8, spd: 3.6, r: .6, ai: 'ranged', reach: 9, cd: 2.1, xp: 1, blood: 0x7a0508 }, spitter: { name: 'Bile Spitter', hp: 1.05, dmg: 1.2, spd: 3, r: .75, ai: 'lob', reach: 10, cd: 3, xp: 1.2, blood: 0x6a7a08 },
-  brute: { name: 'Meat Titan', hp: 4, dmg: 1.9, spd: 2.9, r: 1.15, ai: 'brute', reach: 2.8, cd: 2.6, xp: 3, blood: 0x6a0408 }, stalker: { name: 'Skinstalker', hp: 1.1, dmg: 1.35, spd: 5, r: .6, ai: 'charge', reach: 7.5, cd: 3, xp: 1.4, blood: 0x7a0508 },
+  brute: { name: 'Meat Titan', hp: 4, dmg: 1.9, spd: 2.9, r: 1.15, ai: 'brute', reach: 2.8, cd: 2.6, xp: 3, blood: 0x6a0408 }, stalker: { name: 'Skin Collector', hp: 1.1, dmg: 1.35, spd: 5, r: .6, ai: 'charge', reach: 7.5, cd: 3, xp: 1.4, blood: 0x7a0508 },
 };
 export const MIX = [['scrapjaw', 'scrapjaw', 'husk', 'gunhusk', 'husk'], ['scrapjaw', 'ripper', 'stalker', 'gunhusk', 'brute', 'husk'], ['spitter', 'spitter', 'scrapjaw', 'husk', 'brute', 'ripper'], ['ripper', 'gunhusk', 'stalker', 'brute', 'scrapjaw'], ['husk', 'stalker', 'brute', 'spitter', 'gunhusk', 'ripper']];
 export const ELITE = { swift: ['Swift', 0x40ffb0], volatile: ['Volatile', 0xff7020], arcing: ['Arcing', 0x60b0ff], jugger: ['Juggernaut', 0xffd040] };
 export const BOSSES = [
-  { name: 'Foreman Ruk', title: 'who feeds the machine', form: 'colossus', hp: 34, moves: ['slam', 'charge', 'adds'], blood: 0x7a0508 },
-  { name: 'The Glass Widow', title: 'eater of convoys', form: 'widow', hp: 48, moves: ['radial', 'charge', 'lines', 'adds'], blood: 0x70040c },
-  { name: 'Mother Spore', title: 'the womb below', form: 'maw', hp: 62, moves: ['rain', 'spiral', 'adds', 'radial'], blood: 0x6a7a08 },
-  { name: 'The Cryarch', title: 'last breath of the old world', form: 'colossus', hp: 72, moves: ['slam', 'lines', 'radial', 'charge'], blood: 0x70040c },
-  { name: 'The Red Sovereign', title: 'king of the open wound', form: 'sovereign', hp: 85, moves: ['spiral', 'lines', 'rain', 'slam', 'radial', 'adds'], blood: 0x8a0308 },
+  { name: 'Foreman Ruk', title: 'who hangs the livestock', end: 'You cut like us. Ask your commander whose hands those are.', form: 'colossus', hp: 34, moves: ['slam', 'charge', 'adds'], blood: 0x7a0508 },
+  { name: 'The Glass Widow', title: 'taster of a thousand hearts', end: 'I tasted your heart. It was so sweet. I put a better one in.', form: 'widow', hp: 48, moves: ['radial', 'charge', 'lines', 'adds'], blood: 0x70040c },
+  { name: 'Mother Spore', title: 'who grows them back to cut again', end: 'My child. You were my finest. You kept waking up.', form: 'maw', hp: 62, moves: ['rain', 'spiral', 'adds', 'radial'], blood: 0x6a7a08 },
+  { name: 'The Cryarch', title: 'surgeon of the first cut', end: 'We were dying. You were so many. What would you have done?', form: 'colossus', hp: 72, moves: ['slam', 'lines', 'radial', 'charge'], blood: 0x70040c },
+  { name: 'The Red Sovereign', title: 'nine hundred years of stolen organs', end: 'Take my throne, then. Something in you is already hungry.', form: 'sovereign', hp: 85, moves: ['spiral', 'lines', 'rain', 'slam', 'radial', 'adds'], blood: 0x8a0308 },
 ];
 
 /* ---------- main quest ---------- */
 export const QUESTS = [
-  { t: 'talk', text: 'Speak to Commander Ila', line: 'You survived the drop. Most of them landed in pieces. The things out there wear what is left. Go thin them out, then we talk about the Vault.' },
-  { t: 'kill', z: 0, n: 15, text: 'Butcher the Rust Flats' }, { t: 'vault', z: 0, text: 'Kill Foreman Ruk in the Scrap Vault' },
-  { t: 'beacon', z: 1, text: 'Light the beacon in the Glass Dunes' }, { t: 'kill', z: 1, n: 40, text: 'Cull the Glass Dunes' }, { t: 'vault', z: 1, text: 'Kill the Glass Widow' },
-  { t: 'beacon', z: 2, text: 'Light the beacon in Mycelia Hollow' }, { t: 'kill', z: 2, n: 55, text: 'Burn out Mycelia Hollow' }, { t: 'vault', z: 2, text: 'Kill Mother Spore' },
-  { t: 'beacon', z: 3, text: 'Light the beacon on the Cryo Shelf' }, { t: 'kill', z: 3, n: 65, text: 'Purge the Cryo Shelf' }, { t: 'vault', z: 3, text: 'Kill the Cryarch' },
-  { t: 'beacon', z: 4, text: 'Light the beacon at the Obsidian Throne' }, { t: 'kill', z: 4, n: 80, text: 'Break the Sovereign’s guard' }, { t: 'vault', z: 4, text: 'Kill the Red Sovereign' },
+  { t: 'talk', text: 'Speak to Commander Ila', line: 'You are the only one who has ever walked out of a Varn vault. They took the rest apart while they were awake. Fear sweetens the organs. Go and thin the herd, then we talk about the vault.' },
+  { t: 'kill', z: 0, n: 15, text: 'Butcher the harvesters', line: 'These are the gatherers. They drag people in from the wastes and hang them until the surgeons are ready. Kill every one you see.' }, { t: 'vault', z: 0, text: 'Kill Foreman Ruk in the Scrap Vault', line: 'Ruk runs the hanging floor. You will hear the drills before you see him. Do not stop to cut anyone down. There is nothing left in them.' },
+  { t: 'beacon', z: 1, text: 'Light the beacon in the Glass Dunes', line: 'I read Ruk’s ledger. Every heart goes into the dunes. The Varn burn organs down to a thing they call cinder. One spoonful bends lightning. One heart buys them ten more years.' }, { t: 'kill', z: 1, n: 40, text: 'Cull the Glass Dunes', line: 'They are testing what we can lose and still scream. There are notes. I stopped reading them. Kill the testers.' }, { t: 'vault', z: 1, text: 'Kill the Glass Widow', line: 'The Widow tastes each organ to grade it. She has been alive since before our first city. Make this her last meal.' },
+  { t: 'beacon', z: 2, text: 'Light the beacon in Mycelia Hollow', line: 'The Widow’s records have your name in them. Your real one. I am sure there is an explanation. Get into the Hollow.' }, { t: 'kill', z: 2, n: 55, text: 'Burn out Mycelia Hollow', line: 'They ran out of fresh people, so they started growing the organs back inside the old ones. Some have been cut open four hundred times. Burn it all.' }, { t: 'vault', z: 2, text: 'Kill Mother Spore', line: 'The tanks down there are numbered. Number 0417 is empty and the glass is broken from the inside. That is the tank you came out of.' },
+  { t: 'beacon', z: 3, text: 'Light the beacon on the Cryo Shelf', line: 'So now you know why you get back up. They built you out of forty people and cinder. I do not care. You are the only thing they are afraid of.' }, { t: 'kill', z: 3, n: 65, text: 'Purge the Cryo Shelf', line: 'This is the pantry. Ten thousand hearts on ice, all of them still beating. Break everything.' }, { t: 'vault', z: 3, text: 'Kill the Cryarch', line: 'He made the first cut. He found out that pain turns flesh into magic, and he taught the others. Take your time with him.' },
+  { t: 'beacon', z: 4, text: 'Light the beacon at the Obsidian Throne', line: 'One left. The Sovereign wears nine hundred years of us. If he dies, the cinder dies with him. You might too. I am sorry.' }, { t: 'kill', z: 4, n: 80, text: 'Break the Sovereign’s guard', line: 'His guard are the ones who begged to be changed. Do not listen to them.' }, { t: 'vault', z: 4, text: 'Kill the Red Sovereign', line: 'Every organ in him belonged to somebody. Take them back.' },
 ];
+export const STORY = [
+  ['The Varn do not die.', 'They came from a burned-out star with one discovery: a human organ, cut out while its owner is awake and afraid, can be burned down to cinder. Cinder is magic. Cinder is youth.'],
+  ['So they farm us.', 'Under the wastes they keep their vaults. Hearts on shelves. Eyes in jars. People in tanks, opened and closed and opened again, to see how much can be taken before the screaming stops.'],
+  ['You woke up on a table.', 'There is a scar from your throat to your hip, and you do not know whose heart is beating behind it. The surgeon’s back was turned. The saw was within reach.'],
+];
+export const ENDING = [
+  ['The Sovereign is dead.', 'Nine hundred years run out of him at once. Across the vaults the hearts go quiet on their shelves, one after another, until only yours is left.'],
+  ['It does not stop.', 'It should have. You put your hand on your chest and feel it, slow and patient. Deeper down, something you did not kill has started to breathe in time with it.'],
+];
+export const LOGS = [ // one recording in the third, fifth and seventh room of each vault
+  ['Subject 0212. Left lung removed without sedation. Subject asked for its mother. Yield: excellent.', 'The livestock have learned to count the days. Remove the lights.', 'Note to all hands. Do not hang them within sight of each other. It ruins the liver. Correction: it improves the heart.'],
+  ['Tasting forty-one. A soldier. Notes of iron and regret. She would like the brother as well.', 'We removed the eyes and it still knew when we entered the room. Fascinating. Remove something else.', 'I have swallowed two hundred hearts and I feel wonderful. I hear them at night. I feel wonderful.'],
+  ['Regrowth trial nine. The kidneys return in six days. The mind does not return at all.', 'Subject 0417 died again this morning. Subject 0417 is sitting up.', 'Who broke the glass? The glass is broken from the inside. Who is on shift? Who is on shift?'],
+  ['Ten thousand hearts in storage. At night they fall into rhythm. The staff have asked to be moved.', 'First Surgeon’s journal. It was never the organ that mattered. It is the fear. We could have simply frightened them.', 'He had me hold the lamp while he opened his own son. He is two hundred years younger this evening.'],
+  ['The Sovereign’s forty-third heart is failing. Bring another. Bring all of them.', 'Volunteers are to be thanked, and then kept awake.', 'He no longer sleeps. The organs dream for him, and they all dream about the same table.'],
+];
+export const WHISPERS = ['Put it back.', 'That heart is mine.', 'You left us in the tanks.', 'It is still awake.', 'Do not let them turn you over.', 'We remember your hands.', 'Is it morning yet?', 'Lie still.', 'There is something behind you.', '0417. Return to your table.', 'They kept my eyes. I can see you.', 'You are not finished.'];
 export const enemyLevel = z => clamp(S.p.lv, ZONES[z].lv[0], ZONES[z].lv[1]) + S.p.tier * 2;
 export const newPlayer = cls => ({ cls, lv: 1, xp: 0, scrap: 60, pts: 0, tal: {}, bag: [], eq: { weapon: { ...rollItem(1, cls, { slot: 'weapon', rar: 0 }), lv: 1, isNew: 0 } }, quest: 0, qn: 0, beacons: [0], vaults: [], chests: [], tier: 0, maxTier: 0, kills: 0, limbs: 0, x: 4, z: 9, played: 0 });
