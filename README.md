@@ -22,7 +22,7 @@ Then visit <http://localhost:8000>. Opening `index.html` straight from disk will
 | --- | --- | --- |
 | Move | Left thumb | WASD or arrows |
 | Look and aim | Drag on the right side, or on any button you are holding | Mouse (click to capture) |
-| Attack / execute | Big button | Left click or J |
+| Attack / execute | Automatic when an enemy is under the crosshair, or hold the big button. Tap the skull to execute | Left click or J |
 | Skills | Three round buttons | 1, 2, 3 |
 | Dodge | Arrow button | Space |
 | Med-gel | Flask | Q |
@@ -30,7 +30,7 @@ Then visit <http://localhost:8000>. Opening `index.html` straight from disk will
 | Hover bike | Bike button | F |
 | Gear, map | Top right | I, M |
 
-The menu (top right) has look speed and a switch to the original overhead view.
+You can look, move, attack and cast at the same time. The menu (top right) has auto attack, look speed and a switch to the original overhead view.
 
 ## Layout
 
