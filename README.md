@@ -1,6 +1,6 @@
 # Cinder Reach
 
-A gory sci-fi action RPG for phones, played in the browser. Pick a class, roam an open world of five zones, clear generated vaults, execute bosses and hoard loot.
+A gory first-person sci-fi action RPG for phones, played in the browser. Pick a class, roam an open world of five zones, clear generated vaults, execute bosses and hoard loot.
 
 **Play:** <https://7enas7y.github.io/cinder-reach/>
 
@@ -21,7 +21,8 @@ Then visit <http://localhost:8000>. Opening `index.html` straight from disk will
 | Action | Touch | Keyboard |
 | --- | --- | --- |
 | Move | Left thumb | WASD or arrows |
-| Attack / execute | Big button | J |
+| Look and aim | Drag on the right side, or on any button you are holding | Mouse (click to capture) |
+| Attack / execute | Big button | Left click or J |
 | Skills | Three round buttons | 1, 2, 3 |
 | Dodge | Arrow button | Space |
 | Med-gel | Flask | Q |
@@ -29,12 +30,15 @@ Then visit <http://localhost:8000>. Opening `index.html` straight from disk will
 | Hover bike | Bike button | F |
 | Gear, map | Top right | I, M |
 
+The menu (top right) has look speed and a switch to the original overhead view.
+
 ## Layout
 
 | Path | What it does |
 | --- | --- |
 | `js/main.js` | Startup, saves, input, game loop |
 | `js/engine.js` | Renderer, film effects, particles, blood, geometry builder, sound |
+| `js/fps.js` | First-person camera, look control, hands and weapons, sky |
 | `js/char.js` | Asset loading, character materials, skinned animation, cutting models apart |
 | `js/models.js` | Matches game characters to models, weapons and animations |
 | `js/world.js` | Terrain, scenery, Haven, vault generation, zone lighting |
