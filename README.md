@@ -1,6 +1,8 @@
 # Cinder Reach
 
-A gory first-person sci-fi action RPG for phones, played in the browser. Pick a class, roam an open world of five zones, clear generated vaults, execute bosses and hoard loot.
+A gory first-person sci-fi action RPG for phones, played in the browser. The Varn are immortal. They stay that way by cutting organs out of living people and burning them down to cinder, which gives them magic and youth. You woke up on one of their tables.
+
+Pick a class, roam an open world of five zones, clear the vaults where they work, execute bosses and hoard loot. Expect heavy gore, body horror and jump scares.
 
 **Play:** <https://7enas7y.github.io/cinder-reach/>
 
@@ -22,7 +24,7 @@ Then visit <http://localhost:8000>. Opening `index.html` straight from disk will
 | --- | --- | --- |
 | Move | Left thumb | WASD or arrows |
 | Look and aim | Drag on the right side, or on any button you are holding | Mouse (click to capture) |
-| Attack / execute | Automatic when an enemy is under the crosshair, or hold the big button. Tap the skull to execute | Left click or J |
+| Attack / execute | Big button | Left click or J |
 | Skills | Three round buttons | 1, 2, 3 |
 | Dodge | Arrow button | Space |
 | Med-gel | Flask | Q |
@@ -30,7 +32,7 @@ Then visit <http://localhost:8000>. Opening `index.html` straight from disk will
 | Hover bike | Bike button | F |
 | Gear, map | Top right | I, M |
 
-You can look, move, attack and cast at the same time. The menu (top right) has auto attack, look speed and a switch to the original overhead view.
+The menu (top right) has look speed and a switch to the original overhead view.
 
 ## Layout
 
@@ -39,6 +41,7 @@ You can look, move, attack and cast at the same time. The menu (top right) has a
 | `js/main.js` | Startup, saves, input, game loop |
 | `js/engine.js` | Renderer, film effects, particles, blood, geometry builder, sound |
 | `js/fps.js` | First-person camera, look control, hands and weapons, sky |
+| `js/horror.js` | Laboratories, organ shelves, lights that fail, the watcher, recordings and whispers |
 | `js/char.js` | Asset loading, character materials, skinned animation, cutting models apart |
 | `js/models.js` | Matches game characters to models, weapons and animations |
 | `js/world.js` | Terrain, scenery, Haven, vault generation, zone lighting |

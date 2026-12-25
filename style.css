@@ -77,3 +77,14 @@ h1,h2,h3{font-family:'Grenze Gotisch',serif;margin:0;font-weight:800;line-height
 .card a{color:#ffb98a}
 #dead{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:12px;padding:24px;background:radial-gradient(#5a060cb0,#120507f0)}#dead h2{font-size:58px}#dead p{margin:0 0 10px}
 @media(prefers-reduced-motion:reduce){#hud *{animation-duration:3s!important}.s0.exec{animation:none}}
+
+/* story and captions */
+#cap{position:absolute;left:50%;top:max(25%,calc(236px + var(--t)));transform:translateX(-50%);width:min(560px,82vw);text-align:center;font-weight:400;font-size:16px;line-height:1.4;color:#e8dccb;text-shadow:0 1px 3px #000,0 0 9px #000,0 0 16px #000;opacity:0;transition:opacity .5s}
+#cap.on{opacity:1}#cap b{display:block;font-size:14px;color:#ff8f78;margin-bottom:2px}
+@media(max-height:480px){#cap{top:19%;width:46vw;font-size:14px}}
+#story{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:16px;padding:calc(24px + var(--t)) max(26px,calc((100vw - 600px)/2)) calc(24px + var(--b));background:radial-gradient(circle at 50% 38%,#3a0508e8,#080304fa 72%)}
+#story h2{font-size:clamp(44px,13vw,72px);line-height:.92;animation:st 1.4s both}#story p{margin:0 0 14px;font-weight:400;font-size:19px;line-height:1.5;animation:st 1.4s .5s both}#story .skip{min-height:44px;color:var(--dim);padding:0 2px}
+@keyframes st{from{opacity:0;filter:blur(8px)}to{opacity:1;filter:none}}
+#lore{order:-1;margin:0;font:600 25px/1.1 'Grenze Gotisch',serif;color:#e6b8a6;text-align:center;text-shadow:0 2px 8px #000}
+#title h1{order:-2}#title{gap:10px}
+@media(max-height:480px){#story{gap:8px}#story h2{font-size:40px}#story p{font-size:16px;margin-bottom:6px}}

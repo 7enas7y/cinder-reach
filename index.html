@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Cinder Reach</title>
-<meta name="claude:search" content="Cinder Reach is a gory sci-fi action RPG for phones, in the style of isometric hack-and-slash loot games. Pick one of three classes, roam an open world of five zones, clear generated vaults, execute bosses, and collect and upgrade gear. Realistic 3D graphics with sculpted aliens, wet reflective blood, film-style lighting and heavy dismemberment, touch joystick and skill buttons, plus keyboard controls.">
+<meta name="claude:search" content="Cinder Reach is a gory sci-fi action RPG for phones, in first person, with hack-and-slash loot. Immortal aliens farm humans for their organs, and you woke up on the table. Pick one of three classes, roam an open world of five zones, clear generated vaults, execute bosses, and collect and upgrade gear. Realistic 3D graphics with sculpted aliens, wet reflective blood, film-style lighting and heavy dismemberment, touch joystick and skill buttons, plus keyboard controls.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#120709">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Grenze+Gotisch:wght@600;800&display=swap">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Cinder Reach">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Grenze+Gotisch:wght@600;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -39,16 +39,20 @@
     <button class="sk dodge" id="dodge" aria-label="Dodge"></button><button class="sk pot" id="pot" aria-label="Med-gel"></button><button class="sk bike" id="bike" aria-label="Hover bike"></button>
   </div>
   <div id="toasts" aria-live="polite"></div>
+  <div id="cap" aria-live="polite"></div>
   <div id="banner"><b></b><span></span></div>
 </div>
 
 <section id="panel" hidden></section>
 
-<section id="dead" hidden><h2>You came apart</h2><p>Eight percent of your scrap is gone. Your gear is not.</p><button class="big" id="again">Get back up</button></section>
+<section id="story" hidden></section>
+
+<section id="dead" hidden><h2>They put you back</h2><p>You wake on the slab again. Eight percent of your scrap is gone. Your gear is not.</p><button class="big" id="again">Get back up</button></section>
 
 <section id="title">
   <h1>Cinder Reach</h1>
   <p id="tag">Loading the wasteland…</p>
+  <p id="lore">They need your organs to live forever.</p>
   <div id="classes"></div>
 </section>
 <script type="module" src="js/main.js" onerror="document.getElementById('tag').textContent='The game could not load. Check your connection and reload.'"></script>
