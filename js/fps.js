@@ -6,7 +6,7 @@ import { blocked } from './world.js';
 
 export const look = { yaw: Math.PI, pitch: -.08, sens: 1, bob: 0, sway: 0, swayY: 0, kick: 0, roll: 0, dead: 0, touch: false };
 export const EYE = 2.08; // characters stand about 2.4 units tall
-export function turn(dx, dy) { if (S.exec || look.dead) return; const k = .0052 * look.sens; look.yaw -= dx * k; look.pitch = clamp(look.pitch - dy * k * .85, -1.25, 1.2); look.sway = clamp(look.sway + dx * .0011, -.09, .09); look.swayY = clamp(look.swayY + dy * .0009, -.06, .06); }
+export function turn(dx, dy) { if (S.exec || look.dead) return; const k = .0052 * look.sens; if (dx || dy) look.man = .35; look.yaw -= dx * k; look.pitch = clamp(look.pitch - dy * k * .85, -1.25, 1.2); look.sway = clamp(look.sway + dx * .0011, -.09, .09); look.swayY = clamp(look.swayY + dy * .0009, -.06, .06); }
 export const camYaw = () => S.fp ? look.yaw + Math.PI : YAW; // the angle that menus, minimap and movement treat as "camera behind"
 
 /* torch for the vaults, carried at the shoulder */
@@ -83,5 +83,5 @@ export function setView(fp) {
   S.fp = view.fp = fp; vm.visible = fp; if (!fp) torch.intensity = 0; dome.visible = fp; camera.near = fp ? .05 : 1; camera.far = fp ? 320 : 160; const c = sun.shadow.camera, r = fp ? 34 : 19; Object.assign(c, { left: -r, right: r, top: r, bottom: -r, far: fp ? 120 : 90 }); c.updateProjectionMatrix(); camera.rotation.order = fp ? 'YXZ' : 'XYZ'; if (!fp) { view.hands = false; camera.fov = 40; vm.visible = false; } resize(); look.eye = undefined; view.x = undefined; S.swapView?.();
 }
 // gentle pull toward the enemy under the crosshair while firing on a touch screen
-export function assist(dt, t, A) { if (!t || !look.touch) return; const d = Math.hypot(t.x - A.x, t.z - A.z), dy = angDiff(look.yaw, Math.atan2(t.x - A.x, t.z - A.z)), dp = Math.atan2(t.y + t.h * .55 - A.y - EYE, d) - look.pitch; look.yaw += dy * Math.min(1, dt * 4.5); look.pitch += dp * Math.min(1, dt * 4); }
+export function assist(dt, t, A) { if (!t || !look.touch || look.man > 0) return; /* the player's own drag always wins */ const d = Math.hypot(t.x - A.x, t.z - A.z), dy = angDiff(look.yaw, Math.atan2(t.x - A.x, t.z - A.z)), dp = Math.atan2(t.y + t.h * .55 - A.y - EYE, d) - look.pitch; look.yaw += dy * Math.min(1, dt * 4.5); look.pitch += dp * Math.min(1, dt * 4); }
 export { TAU, noise3 };
