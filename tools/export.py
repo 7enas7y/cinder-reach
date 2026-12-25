@@ -1,5 +1,5 @@
 import numpy as np,pickle,re,json,subprocess,os,sys,cv2
-OUT='/home/claude/game/m';os.makedirs(OUT,exist_ok=True)
+OUT='/home/claude/bins';os.makedirs(OUT,exist_ok=True)
 D='/home/claude/dl/';MP=D+'players/models/players/';BL=D+'res-buildables/models/buildables/'
 def q2m(q):
     x,y,z,w=np.moveaxis(q,-1,0);return np.stack([np.stack([1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],-1),np.stack([2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],-1),np.stack([2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)],-1)],-2)
@@ -11,17 +11,18 @@ Cq=np.array([-.5,-.5,-.5,.5])
 assert np.allclose(q2m(Cq),C),q2m(Cq)
 insect=lambda pairs:[(re.compile(p),r) for p,r in pairs]
 CFG={
- 'dretch':dict(src='level0',h=.95,tris=1500,anims=dict(idle='stand',run='run',walk='walk',atk='attack',atk2='attack2',pain='pain1'),reg=[('antenna',1)]+[(f'leg{i}',2+i) for i in range(6)],headZ=1),
- 'mantis':dict(src='level1',h=1.75,tris=4200,anims=dict(idle='stand',run='run',walk='walk',atk='attack',atk2='attack2',pain='pain'),reg=[('neck|head|jaw|mandible',1),(r'(arm|claw).*\.L',2),(r'(arm|claw).*\.R',3),(r'leg_front.*L',4),(r'leg_front.*R',5),(r'leg_back.*L',6),(r'leg_back.*R',7)]),
- 'marauder':dict(src='level2',h=1.6,tris=4200,anims=dict(idle='stand',run='run',walk='walk',atk='attack',atk2='attack2',pain='pain1',jump='jump'),reg=[('neck|head|jaw|tongue|eye',1),(r'(hand|claw).*L',2),(r'(hand|claw).*R',3),(r'leg_m.*L',4),(r'leg_m.*R',5),(r'leg_b.*L',6),(r'leg_b.*R',7)]),
+ 'dretch':dict(src='level0',h=.95,tris=2300,anims=dict(idle='stand',run='run',walk='walk',atk='attack',atk2='attack2',pain='pain1'),reg=[('antenna',1)]+[(f'leg{i}',2+i) for i in range(6)],headZ=1),
+ 'mantis':dict(src='level1',h=1.75,tris=6500,anims=dict(idle='stand',run='run',walk='walk',atk='attack',atk2='attack2',pain='pain'),reg=[('neck|head|jaw|mandible',1),(r'(arm|claw).*\.L',2),(r'(arm|claw).*\.R',3),(r'leg_front.*L',4),(r'leg_front.*R',5),(r'leg_back.*L',6),(r'leg_back.*R',7)]),
+ 'marauder':dict(src='level2',h=1.6,tris=6500,anims=dict(idle='stand',run='run',walk='walk',atk='attack',atk2='attack2',pain='pain1',jump='jump'),reg=[('neck|head|jaw|tongue|eye',1),(r'(hand|claw).*L',2),(r'(hand|claw).*R',3),(r'leg_m.*L',4),(r'leg_m.*R',5),(r'leg_b.*L',6),(r'leg_b.*R',7)]),
  'dragoon':dict(src='level3',h=2.4,tris=7500,anims=dict(idle='stand',run='run',walk='walk',atk='attack',atk2='attack2',pain='pain',jump='pounce'),reg=[('head|jaw|mandible|tongue|eye',1),(r'(arm|claw).*L',2),(r'(arm|claw).*R',3),(r'leg_front.*L',4),(r'leg_front.*R',5),(r'leg_middle.*L',6),(r'leg_middle.*R',7),(r'leg_back.*L',8),(r'leg_back.*R',9)]),
- 'tyrant':dict(src='level4',h=2.9,tris=6500,anims=dict(idle='stand',run='run',walk='walk',atk='attack',atk2='attack2',atk3='attack3',charge='charge',pain='pain1'),reg=[('neck|head|jaw',1),(r'(shoulder|forearm|claw|lilforearm|palm|finger).*l$|finger.*\.l$',2),(r'(shoulder|forearm|claw|lilforearm|palm|finger).*r$',3),(r'(leg|foot).front.l',4),(r'(leg|foot).front.r',5),(r'(leg|foot).back.l',6),(r'(leg|foot).back.r',7)]),
- 'granger':dict(src='builder',h=1.7,tris=4000,anims=dict(idle='stand',run='run',walk='walk',atk='attack',atk2='attack2',pain='pain1'),reg=[('neck|head|jaw|eye',1),('arm.*L',2),('arm.*R',3),('mid_leg.*L',4),('mid_leg.*R',5),('back_leg.*L',6),('back_leg.*R',7)]),
+ 'tyrant':dict(src='level4',h=2.9,tris=8500,anims=dict(idle='stand',run='run',walk='walk',atk='attack',atk2='attack2',atk3='attack3',charge='charge',pain='pain1'),reg=[('neck|head|jaw',1),(r'(shoulder|forearm|claw|lilforearm|palm|finger).*l$|finger.*\.l$',2),(r'(shoulder|forearm|claw|lilforearm|palm|finger).*r$',3),(r'(leg|foot).front.l',4),(r'(leg|foot).front.r',5),(r'(leg|foot).back.l',6),(r'(leg|foot).back.r',7)]),
+ 'granger':dict(src='builder',h=1.7,tris=5500,anims=dict(idle='stand',run='run',walk='walk',atk='attack',atk2='attack2',pain='pain1'),reg=[('neck|head|jaw|eye',1),('arm.*L',2),('arm.*R',3),('mid_leg.*L',4),('mid_leg.*R',5),('back_leg.*L',6),('back_leg.*R',7)]),
  'bsuit':dict(src='human_bsuit',h=2.25,tris=8000,anims=dict(idle='idle',run='run',walk='walk',atk='attack',pain='pain',rifle='rifle_delta',saw='psaw_delta',taunt='gesture'),reg=[('neck|head|jaw',1),(r'(arm|hand|shoulder|finger|palm|thumb).*L',2),(r'(arm|hand|shoulder|finger|palm|thumb).*R',3),(r'(thigh|shin|foot|toe|knee|ankle).*L',4),(r'(thigh|shin|foot|toe|knee|ankle).*R',5)]),
  'human':dict(src='human_male',h=2.0,tris=8500,anims=dict(idle='idle',run='run',walk='walk',atk='attack',rifle='rifle_delta',prifle='prifle_delta',saw='psaw_delta',pain='land'),reg=[('neck|head|jaw|lip|eye',1),(r'(arm|hand|shoulder|finger|palm|thumb).*L',2),(r'(arm|hand|shoulder|finger|palm|thumb).*R',3),(r'(thigh|shin|foot|toe|knee|ankle).*L',4),(r'(thigh|shin|foot|toe|knee|ankle).*R',5)]),
- 'flayed':dict(src='human_male',h=1.95,tris=4800,skip='armor|helmet',anims=dict(idle='idle',run='run',walk='walk',atk='attack',rifle='rifle_delta',pain='land'),reg='human'),
+ 'flayed':dict(src='human_male',h=1.95,tris=5600,skip='armor|helmet',anims=dict(idle='idle',run='run',walk='walk',atk='attack',rifle='rifle_delta',pain='land'),reg='human'),
  'overmind':dict(src='overmind',b=1,h=5,tris=6500,anims=dict(idle='idle',atk='attack',pain='pain'),reg=[('head|hair|eye',1)]+[(r'^tent(\.%03d)?$'%i if i else '^tent$',2) for i in ()]),
  'corpse':dict(src='human_male',h=1.95,tris=900,skip='armor|helmet',static='die',reg='human'),'corpse2':dict(src='human_male',h=1.95,tris=1200,skip='helmet',static='death3',reg='human'),
+ 'v_saw':dict(src='psawv',s=.03,h=1,tris=4200,anims=dict(idle='idle',atk='fire')),'v_rifle':dict(src='prifle_v' if 0 else 'priflev',s=.03,h=1,tris=3400,anims=dict(idle='idle',atk='fire',raise_='raise',reload='reload')),'v_arms':dict(src='lgunv',s=.05,h=1,tris=2700,skip='lasgun|display',anims=dict(idle='idle',atk='fire')),
  'egg':dict(src='eggpod_low',b='eggpod',h=2.2,tris=1400,static=1),'hive':dict(src='hive_low',b='hive',h=1.6,tris=1500,static=1),'acidtube':dict(src='acid_tube_low',b='acid_tube',h=2.4,tris=1500,static=1),'spiker':dict(src='spiker_low',b='spiker',h=2,tris=1500,static=1),'trapper':dict(src='trapper_low',b='trapper',h=2,tris=1500,static=1),'booster':dict(src='booster_low',b='booster',h=1.5,tris=1300,static=1),'barricade':dict(src='barricade_low',b='barricade',h=3.4,tris=3000,static=1),
 }
 def run(name):
@@ -29,7 +30,7 @@ def run(name):
     ms=[m for m in d['meshes'] if not(c.get('skip') and re.search(c['skip'],m['name']))];mats=[]
     for m in ms:
         if m['mat'] not in mats:mats.append(m['mat'])
-    allp=np.concatenate([m['p'] for m in ms]);s=c['h']/(allp[:,2].max()-max(0,allp[:,2].min()))
+    allp=np.concatenate([m['p'] for m in ms]);s=c.get('s') or c['h']/(allp[:,2].max()-max(0,allp[:,2].min()))
     fold=[re.search(r'lip|eyelid',jn) is not None for jn,_ in J];par=[p for _,p in J]
     def tgt(j):
         while fold[j]:j=par[j]
