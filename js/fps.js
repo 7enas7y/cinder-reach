@@ -58,7 +58,7 @@ const dome = new THREE.Mesh(new THREE.SphereGeometry(280, 32, 20), new THREE.Sha
 dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome);
 const _t = new THREE.Color(), dark = new THREE.Color(0x070405);
 // ease the torch off when a wall is right in front, so it never washes out
-function wallDim() { let d = 1; while (d < 9 && !blocked(camera.position.x + Math.sin(look.yaw) * d, camera.position.z + Math.cos(look.yaw) * d)) d += .5; return clamp(d * d / 60, .05, 1); }
+function wallDim() { let d = 1; while (d < 9 && !blocked(camera.position.x + Math.sin(look.yaw) * d, camera.position.z + Math.cos(look.yaw) * d)) d += .5; let k = clamp(d * d / 60, .05, 1); for (const e of S.enemies) { if (e.dead) continue; const x = e.x - camera.position.x, z = e.z - camera.position.z, r = Math.hypot(x, z); if (r < 6 && Math.abs(angDiff(look.yaw, Math.atan2(x, z))) < .7) k = Math.min(k, Math.max(.13, r * r / 40)); } return k; }
 let torchK; const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 export function fpAtmosphere(dt, zone, inside, snap) {
   if (torchK !== undefined) torch.intensity = torchK; dome.visible = S.fp && !inside; if (!S.fp) { scene.fog.near = 34; scene.fog.far = 80; torch.intensity = 0; return; }
