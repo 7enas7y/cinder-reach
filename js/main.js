@@ -80,7 +80,7 @@ export function step(rdt) {
 }
 let last = 0, slowN = 0, fastN = 0, saveT = 0, tt = 0;
 function frame(now) {
-  requestAnimationFrame(frame); if (!ready) return; const raw = (now - last) / 1000, rdt = Math.min(.05, raw || .016); last = now; if (document.hidden) return;
+  requestAnimationFrame(frame); if (!ready) return; const raw = (now - last) / 1000, rdt = clamp(raw || .016, 0, .05); last = now; if (document.hidden) return;
   if (S.mode === 'play' && !ui.open) {
     step(rdt); hud(rdt); if (!S.exec && !(view.zoomTo === 1)) view.zoomTo = 1;
     if ((saveT += rdt) > 12) { saveT = 0; save(); if ((cloud.t += 12) > 40) { cloud.t = 0; push(); } }
